@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rich vs. Lazy Training</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column (~70ch) with the two live simulations breaking out wider */
+:root{
+  --bg:#fbfaf8; --panel:#ffffff; --fg:#1d222b; --muted:#5f6673; --line:#e2e0dc; --grid:#eceae6;
+  --accent:#2f5bd3; --accent2:#c46f12; --accent3:#7b4fc9; --pos:#d2433a; --neg:#2f6fd6; --ghost:#a8adb6; --asidebg:#f2f1ee;
+  --display:"Literata",Georgia,serif; --body:"Literata",Georgia,serif; --ui:"Public Sans",system-ui,-apple-system,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14161b; --panel:#1b1e25; --fg:#e7e9ee; --muted:#9ba3b1; --line:#2d323c; --grid:#242832;
+  --accent:#86a4f6; --accent2:#f0a24a; --accent3:#b99af5; --pos:#ef6f66; --neg:#6c9cf2; --ghost:#5a6270; --asidebg:#1e2129; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14161b; --panel:#1b1e25; --fg:#e7e9ee; --muted:#9ba3b1; --line:#2d323c; --grid:#242832;
+  --accent:#86a4f6; --accent2:#f0a24a; --accent3:#b99af5; --pos:#ef6f66; --neg:#6c9cf2; --ghost:#5a6270; --asidebg:#1e2129; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.65}
+.page{max-width:1120px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+article{max-width:44rem;margin:0 auto}
+header.post{max-width:44rem;margin:0 auto 28px}
+header.post h1{font-family:var(--display);font-weight:600;font-size:clamp(1.9rem,4.2vw,2.6rem);line-height:1.15;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
+header.post .dek{font-size:1.1rem;color:var(--muted);margin:0 0 14px;font-style:italic}
+header.post .byline{font-family:var(--ui);font-size:.9rem;color:var(--muted)}
+h2{font-family:var(--display);font-weight:600;font-size:1.5rem;line-height:1.25;margin:2.2em 0 .5em;text-wrap:balance}
+h3{font-family:var(--display);font-weight:600;font-size:1.18rem;margin:1.8em 0 .4em;text-wrap:balance}
+h4{font-family:var(--display);font-weight:600;font-size:1.04rem;margin:1.6em 0 .4em}
+h4{font-family:var(--display);font-weight:600;font-size:1.04rem;margin:1.6em 0 .4em}
+h4{font-family:var(--display);font-weight:600;font-size:1.04rem;margin:1.6em 0 .4em}
+h4{font-family:var(--display);font-weight:600;font-size:1.04rem;margin:1.6em 0 .4em}
+h4{font-family:var(--display);font-weight:600;font-size:1.04rem;margin:1.6em 0 .4em}
+h4{font-family:var(--display);font-weight:600;font-size:1.04rem;margin:1.6em 0 .4em}
+p,li{margin:0 0 1em}
+ul{padding-left:1.3em;margin:0 0 1.2em}
+li{margin-bottom:.5em}
+a{color:var(--accent);text-underline-offset:2px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.eq{overflow-x:auto;overflow-y:hidden;margin:.4em 0 1.2em;padding:.2em 0}
+.aside{background:var(--asidebg);border-radius:8px;padding:.7em 1em;font-style:italic;color:var(--muted)}
+#references + ul{font-size:.92rem}
+#references + ul li{margin-bottom:.4em}
+mjx-container[display="true"]{margin:.4em 0!important}
+/* ---- simulations ---- */
+.sim{width:min(1060px, calc(100vw - 32px));position:relative;left:50%;transform:translateX(-50%);margin:1.6em 0 2em;font-family:var(--ui);font-size:15px;line-height:1.5;display:flex;flex-direction:column;gap:12px}
+.sim .controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.sim .alpha{display:flex;align-items:center;gap:10px;flex:1 1 260px;min-width:0}
+.sim .alpha label{font-family:var(--mono)}
+.sim .alpha input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.sim .alpha output{font-family:var(--mono);font-variant-numeric:tabular-nums;min-width:5.5ch;font-weight:500}
+.sim .group{display:flex;gap:6px;flex-wrap:wrap}
+.sim button{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:7px;padding:6px 11px;cursor:pointer}
+.sim button:hover{border-color:var(--muted)}
+.sim button.primary{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600;min-width:6.5em}
+.sim .preset small{color:var(--muted);margin-left:2px}
+.sim .seed{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted)}
+.sim .seed input{width:5ch;font:inherit;font-family:var(--mono);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+.sim .status{font-size:.82rem;color:var(--muted)}
+.sim .plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sim.ntk .plots{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:860px){.sim .plots,.sim.ntk .plots{grid-template-columns:1fr}}
+.sim figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.sim figcaption{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.sim figcaption b{font-weight:600}
+.sim figcaption span{color:var(--muted);font-size:.82rem}
+.sim canvas{width:100%;aspect-ratio:1/0.9;max-width:100%;display:block}
+.sim canvas.tall{aspect-ratio:1/1.3}
+.sim.ntk canvas{aspect-ratio:1/1.3}
+.sim .stats{display:flex;flex-wrap:wrap;gap:4px 18px;font-family:var(--mono);font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.sim .stats b{color:var(--fg);font-weight:500}
+.sim .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8rem;color:var(--muted)}
+.sim .sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.sim .dash{display:inline-block;width:16px;border-top:2px dashed var(--muted);margin-right:5px;vertical-align:3px}
+.sim .figcap{margin:0 auto;max-width:44rem;font-size:.88rem;color:var(--muted);font-family:var(--ui)}
+.sim .figcap b{color:var(--fg)}
+.sim.three .plots{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sim.three canvas{aspect-ratio:1/1}
+@media (max-width:860px){.sim.three .plots{grid-template-columns:1fr}.sim.three canvas{aspect-ratio:1/0.85}}
+.sim.mirror .plots{grid-template-columns:minmax(0,1fr);width:min(640px,100%);margin:0 auto}
+.sim.mirror canvas{aspect-ratio:1/0.82}
+.draftnote{background:#fff4d6;color:#5b4a12;border-left:3px solid #e0b43c;border-radius:6px;padding:.6em .9em;font-family:var(--ui);font-size:.9rem}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .draftnote{background:#3a3220;color:#f1dfa6}}
+:root[data-theme="dark"] .draftnote{background:#3a3220;color:#f1dfa6}
+.simnote{font-family:var(--ui);font-size:.8rem;color:var(--muted);max-width:44rem;margin:2.5em auto 0}
+/* Section 2 figures: shared initialization, independent playback. */
+:root{--coord2:#b65b1d}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--coord2:#efa56f}}
+:root[data-theme="dark"]{--coord2:#efa56f}
+.dln .controls{gap:10px 14px}
+.dln .controls .alpha{flex:1 1 260px}
+.dln button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.dln .playback{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:0 2px}
+.dln .playback input{flex:1 1 160px;min-width:80px;accent-color:var(--accent)}
+.dln .playback output{font:14px var(--mono);min-width:85px}
+.dln .playback small{font-size:13px;color:var(--muted)}
+.dln .plot-note{font-size:14px;color:var(--muted);margin:0}
+.dln .stats,.dln .legend,.dln figcaption span{font-size:14px}
+.dln .figcap{font-size:14px;line-height:1.6}
+.dln .legend{gap:5px 14px;justify-content:center}
+.dln .legend .sw{border-radius:2px;width:15px;height:3px;vertical-align:3px}
+.dln .lossbar{display:inline-block;width:48px;height:9px;border:1px solid #8993a3;border-radius:2px;margin-right:5px}
+.dln .lossbar.viridis{background:linear-gradient(90deg,#440154,#31688e,#35b779,#fde725)}
+.dln .lossbar.blues{background:linear-gradient(90deg,#f7fbff,#9ecae1,#4292c6,#08306b)}
+.dln canvas{aspect-ratio:1/0.84}
+.dln figure{gap:9px}
+.dln .five-plots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2.2fr);gap:10px;align-items:stretch}
+.dln .five-plots figure{padding:10px 8px}
+.dln .five-plots figcaption{gap:2px;font-size:13px}
+.dln .five-plots figcaption span{font-size:12px}
+.dln .five-plots .stats{font-size:11px;min-height:17px}
+.dln .five-plots canvas{aspect-ratio:1/1}
+.dln .five-plots .joint{grid-column:3;grid-row:1/span 2}
+.dln .five-plots .joint{padding:12px 14px}
+.dln .five-plots .joint figcaption{font-size:15px}
+.dln .five-plots .joint canvas{aspect-ratio:1/0.78;margin:0}
+.dln .joint .joint-details{margin:0}
+.dln .joint table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.5}
+.dln .joint td,.dln .joint th{text-align:left;padding:7px 5px;border-bottom:1px solid var(--line);font-weight:400}
+.dln .joint thead th{color:var(--muted)}
+.dln .joint p{font-size:13px;margin:10px 4px 4px;color:var(--muted)}
+.dln[data-kind="landscape"] canvas{aspect-ratio:1/0.86}
+.dln .mirror-key{border-color:#473b60}
+.dln .data-angle{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;padding:0 4px}
+.dln .data-angle input{width:150px;accent-color:var(--accent)}
+.dln .data-angle output{font-family:var(--mono);min-width:5ch}
+.dln .data-angle small{font-size:12px}
+.dln .coord1{color:var(--accent)}.dln .coord2{color:var(--coord2)}
+.dln-identities{width:min(1060px,calc(100vw - 32px));position:relative;left:50%;transform:translateX(-50%);margin:1.2em 0 1.4em;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-sizing:border-box;font-size:16px}
+.identity-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.identity-grid>section{min-width:0;padding:22px 24px}
+.identity-grid>section+section{border-left:1px solid var(--line)}
+.identity-statements{background:var(--asidebg);border-radius:10px 10px 0 0}
+.identity-statements h4{font:600 15px var(--ui);color:var(--fg);margin:0 0 18px}
+.identity-statements .eq{margin:0;padding:0}
+.identity-proof{border-top:1px solid var(--line)}
+.identity-proof summary{padding:12px 24px;font:15px var(--ui);color:var(--accent);cursor:pointer}
+.identity-proof[open] summary{border-bottom:1px solid var(--line)}
+.identity-proof p{font-size:15px}.identity-proof p:last-child{margin-bottom:0}
+.dln-reference{font-size:15px;color:var(--muted)}
+.dln-table-wrap{overflow:auto;margin:1.2em 0 1.5em}
+.dln-summary{width:100%;border-collapse:collapse;font-family:var(--ui);font-size:14px;line-height:1.55;text-align:left}
+.dln-summary th,.dln-summary td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.dln-summary thead th{background:var(--asidebg);font-weight:600}.dln-summary tbody th{font-weight:500}
+.dln-shared-note{font-family:var(--ui);font-size:14px;color:var(--muted);margin:0 2px}
+@media(max-width:860px){
+ .identity-grid{grid-template-columns:1fr}.identity-grid>section{padding:18px}
+ .identity-grid>section+section{border-left:0;border-top:1px solid var(--line)}
+ .identity-proof summary{padding:12px 18px}
+ .dln .five-plots{grid-template-columns:1fr 1fr}
+ .dln .five-plots .joint{grid-column:1/span 2;grid-row:auto;display:grid;grid-template-columns:1fr 1fr;align-items:center}
+ .dln .joint figcaption,.dln .joint>.stats{grid-column:1/span 2}
+ .dln .five-plots .joint canvas{margin:0;aspect-ratio:1/0.84}
+ .dln .joint .joint-details{margin:0}
+}
+@media(max-width:650px){
+ .dln .five-plots,.dln .plots{grid-template-columns:1fr}
+ .dln .five-plots .joint{grid-column:auto;display:flex}
+ .dln .five-plots .joint canvas{width:100%}
+ .dln .joint .joint-details{margin:4px 0;width:100%}
+ .dln .playback small{flex-basis:100%}
+ .dln .data-angle{flex-wrap:wrap;gap:8px}
+ .dln .data-angle small{flex-basis:100%}
+ .dln-summary th,.dln-summary td{padding:9px 7px}
+ .dln-summary{font-size:13px;table-layout:fixed}.dln-summary th{width:50%}
+}
+@media print{.dln .controls,.dln .playback{display:none}.dln{break-inside:avoid}}
+
+/* Optional derivations in Section 2. */
+.dln-detail{margin:1.3em 0;padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:16px}
+.dln-detail summary{font-family:var(--ui);font-size:15px;cursor:pointer;color:var(--accent)}
+.dln-detail[open] summary{margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.dln-detail p:last-child{margin-bottom:0}
+
+/* ReLU weights and exact planar activation sectors. */
+.sim.relu .plots{grid-template-columns:1fr 1fr 1.25fr}
+.sim.relu figcaption{min-height:42px;align-content:start}
+.sim.relu canvas{height:355px;aspect-ratio:auto}
+.weight-opacity-key{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--muted)}
+.weight-opacity-scale{flex:1;min-width:70px}
+.weight-opacity-bar{height:7px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--fg))}
+.weight-opacity-ticks{display:flex;justify-content:space-between;font:10px var(--mono);margin-top:3px}
+.sim .legend.weight-sign-key{font-size:11px;gap:5px 10px}
+.weight-dot{display:inline-block;box-sizing:border-box;width:7px;height:7px;border:1px solid var(--fg);border-radius:50%;margin-right:4px}
+.weight-dot.filled{background:var(--fg)}
+.surface-view{height:355px;position:relative}
+.surface-view canvas{position:absolute;inset:0;width:100%;height:100%!important}
+.surface-view canvas[data-id="surfaceCv"]{cursor:grab;touch-action:none}
+.surface-view canvas.dragging{cursor:grabbing}
+.surface-view canvas[data-id="surfaceLabels"]{pointer-events:none}
+.surface-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.surface-controls label{display:flex;gap:5px;align-items:center}
+.surface-controls button{font-size:12px;padding:4px 8px}
+#fig-relu button:disabled,#fig-relu input:disabled{opacity:.55;cursor:wait}
+@media(max-width:860px){.sim.relu .plots{grid-template-columns:1fr}.sim.relu canvas,.surface-view{height:340px}.sim.relu figcaption{min-height:0}}
+</style>
+<script>
+window.MathJax = { tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
+</head>
+<body>
+<div class="page">
+<header class="post">
+  <h1>Rich vs. Lazy Training: From Solvable Linear Networks to Neural Networks</h1>
+  <p class="dek">The same network, trained on the same data, can learn different solutions. Why?</p>
+  <div class="byline">Clémentine Dominé and Daniel Kunin</div>
+</header>
+<article>
+<h2 id="motivation">Motivation: the same network can learn differently</h2>
+<p>In the previous post, we saw that initialization can change how a linear neural network learns. Here, we ask what happens at the end of training. <strong>Why can the same network, trained on the same data, learn different solutions?</strong> When many solutions fit the data perfectly, the way we train the network can influence which one it finds and how well it generalizes. This preference is called <em>implicit bias</em>. We’ll start with a simple experiment in which changing only the initialization scale shifts training between two regimes. In the <em>lazy regime</em>, the network largely uses the features it starts with. In the <em>rich regime</em>, it learns features adapted to the task. We’ll use a solvable linear model to connect these regimes to the solutions they select, then explore other ways to move between them.</p>
+<h2 id="sec-1">1. A simple experiment</h2>
+<p>To make this concrete, we adapt a teacher–student experiment from <a href="https://arxiv.org/abs/1812.07956">Chizat et al. (2018)</a>.</p>
+<p><strong>The teacher.</strong> The teacher's neurons give us ground-truth features to compare against. The target is a small ReLU network with fixed random weights. It has k = 3 neurons and a two-dimensional input, so every neuron can be drawn as a direction in the plane:</p>
+<div class="eq">\[f^*(x) = \frac{1}{\sqrt{k}} \sum_{j=1}^{k} a_j^* \, \mathrm{ReLU}(\langle w_j^*, x \rangle), \qquad x \in \mathbb{R}^2\]</div>
+<p><strong>The student.</strong> A wider ReLU network, with n = 200 neurons, learns to imitate the teacher:</p>
+<div class="eq">\[\hat f(x) = \frac{1}{n} \sum_{i=1}^{n} a_i \, \mathrm{ReLU}(\langle w_i, x \rangle).\]</div>
+<p>Writing W for the matrix with rows wᵢ, we initialize</p>
+<div class="eq">\[a(0)=\mathbf0,\qquad W_{ij}(0)\overset{\mathrm{iid}}{\sim}\mathcal N(0,\alpha),\qquad\alpha>0.\]</div>
+<p>Here α is the variance of the initial input weights. The zero readout makes the initial prediction zero for every α, so changing α changes the initialization without changing the initial loss.</p>
+<p><strong>The loss.</strong> We train both layers by gradient descent on 50 fixed Gaussian inputs to match the teacher:</p>
+<div class="eq">\[\mathcal L(a,W)=\frac{1}{m}\sum_{s=1}^{m}\big(\hat f(x^{(s)})-f^*(x^{(s)})\big)^2,\qquad m=50,\quad x^{(s)}\sim\mathcal N(0,I_2).\]</div>
+<p><strong>Same data, same architecture, same optimizer. We only change one knob α.</strong> For a fixed seed, the Gaussian draws stay the same and only their scale changes. Notice how this changes both how training unfolds and where the student weights end up.</p>
+<div class="sim relu" id="fig-relu">
+  <div class="controls" role="group" aria-label="Simulation controls">
+    <div class="alpha"><label for="relu-alpha">α</label><input id="relu-alpha" data-id="alpha" type="range" min="-3" max="3" step="0.1" value="-3" aria-label="Initial input weight variance alpha, log scale"><output data-id="alphaOut" for="relu-alpha">0.001</output></div>
+    <div class="group"><button class="preset" data-a="-3">α = 0.001 <small>rich</small></button><button class="preset" data-a="0">α = 1</button><button class="preset" data-a="2">α = 100 <small>lazy</small></button></div>
+    <div class="group"><button class="primary" data-id="run">Start</button><button data-id="reset">Reset</button><button data-id="clear">Clear past runs</button></div>
+    <label class="seed">Seed <input data-id="seed" type="number" min="1" max="9999" value="3"></label>
+    <span class="status" data-id="status"></span>
+  </div>
+  <div class="plots">
+    <figure class="panel">
+      <figcaption><b>Train and test loss</b><span>log–log</span></figcaption>
+      <canvas data-id="lossCv" aria-label="Training and test loss over gradient steps, log-log axes; the current run is blue and previous runs are gray"></canvas>
+      <div class="legend"><span>solid: train</span><span>dashed: test</span><span>grey: previous runs</span></div>
+      <div class="stats"><span>step <b data-id="sStep">0</b></span><span>train <b data-id="sLoss">–</b></span><span>test <b data-id="sTest">–</b></span></div>
+    </figure>
+    <figure class="panel">
+      <figcaption><b>Input weights wᵢ</b><span>opacity = |aᵢ|</span></figcaption>
+      <canvas data-id="neuCv" aria-label="Monochrome input weight vectors from the origin. Opacity increases with output-weight magnitude. Filled endpoints mean positive output weights, open endpoints mean negative. Teacher directions are dashed."></canvas>
+      <div class="weight-opacity-key"><span>opacity · |aᵢ|</span><div class="weight-opacity-scale"><div class="weight-opacity-bar"></div><div class="weight-opacity-ticks"><span>0</span><span data-id="aMax">0</span></div></div></div>
+      <div class="legend weight-sign-key"><span><i class="weight-dot filled"></i>aᵢ &gt; 0</span><span><i class="weight-dot"></i>aᵢ &lt; 0</span><span><i class="dash"></i>teacher directions</span></div>
+      <div class="stats"><span>relative parameter movement <b data-id="sMove">0</b></span></div>
+    </figure>
+    <figure class="panel surface-panel">
+      <figcaption><b>Learned function</b><span>f̂(x₁, x₂) · drag to rotate</span></figcaption>
+      <div class="surface-view"><canvas data-id="surfaceCv" tabindex="0" role="img" aria-label="Rotatable three-dimensional piecewise linear ReLU surface over input space. Blue means an even number of active hidden neurons; coral means odd. Use arrow keys to rotate."></canvas><canvas data-id="surfaceLabels" aria-hidden="true"></canvas></div>
+      <div class="legend"><span><i class="sw" style="background:#377bd1"></i>even active</span><span><i class="sw" style="background:#e96553"></i>odd active</span><span>● targets</span></div>
+      <div class="surface-controls"><button data-id="resetView">Reset view</button><label><input data-id="showTargets" type="checkbox" checked> Show targets</label></div>
+      <div class="stats"><span>activation regions <b data-id="regions">–</b></span></div>
+    </figure>
+  </div>
+  <p class="figcap"><b>Figure 1.</b> Left: training loss on 50 samples (solid) and test loss on 500 independent samples (dashed); grey curves retain previous runs, including a lazy reference at α = 100. Middle: vectors show the input weights wᵢ themselves. Opacity increases with |aᵢ|; filled and open endpoints denote positive and negative output weights, respectively. Dashed rays mark teacher directions. Right: the current function f̂(x₁, x₂), colored blue or coral according to whether an even or odd number of hidden neurons is active. Without biases, every activation boundary passes through the origin, dividing the surface into planar wedges. The flat initial surface folds as training progresses; black dots show training targets within the displayed domain. Drag the surface to rotate it.</p>
+</div>
+<p>As Figure 1 shows, changing the initialization scale α can give the same network:</p>
+<ul><li><strong>different training dynamics:</strong> a smooth initial loss decay (large α) versus a plateau followed by a sharp drop (small α);</li><li><strong>different trajectories through parameter space:</strong> small relative movement (large α) versus substantial movement (small α);</li><li><strong>different learned representations:</strong> neurons that keep their random directions (large α) versus neurons that align with the teacher’s features (small α);</li><li><strong>different learned solutions:</strong> different predictions away from the training data, reflected in their test error.</li></ul>
+<p>One clue is how far the weights have to move from initialization to reach a global minimum. We’ll use a diagonal linear network to work out that connection exactly (<a href="#sec-2">Section 2</a>), then return to the ReLU experiment (<a href="#sec-3">Section 3</a>) and ask what other knobs can shift training between the lazy and rich regimes (<a href="#sec-4">Section 4</a>).</p>
+
+<h2 id="sec-2">2. A minimal model</h2>
+<p>One of the simplest networks in which lazy and rich learning can both happen is the two-layer diagonal linear network. Its dynamics can be written exactly, letting us see how one initialization scale changes both the path of learning and the solution it finds.</p>
+
+<h3 id="sec-2-1">2.1 Problem formulation</h3>
+<p>Given inputs \(X\in\mathbb R^{n\times d}\) and targets \(y\in\mathbb R^n\), the network predicts \(\hat y=X\beta\), where \(\beta=w\odot a\) is the coordinatewise product of two parameter vectors. We minimize the mean squared error:</p>
+<div class="eq">\[\mathcal L(w,a)=\frac{1}{2n}\|X\beta-y\|^2=\frac12\beta^\top\Sigma_{xx}\beta-\beta^\top\Sigma_{xy}+\frac{\|y\|^2}{2n}.\]</div>
+<p>Here \(\Sigma_{xx}=X^\top X/n\) and \(\Sigma_{xy}=X^\top y/n\); any least-squares solution β⋆ satisfies \(\Sigma_{xx}\beta^\star=\Sigma_{xy}\). Throughout, we initialize</p>
+<div class="eq">\[w(0)=\alpha\mathbf1,\qquad a(0)=\mathbf0,\qquad\alpha>0.\]</div>
+<p>Thus β(0) = 0 for every α. Training both layers by gradient flow, with learning rate η = 1, gives</p>
+<div class="eq">\[\begin{aligned}
+\dot w&=-a\odot(\Sigma_{xx}\beta-\Sigma_{xy}),\\[3pt]
+\dot a&=-w\odot(\Sigma_{xx}\beta-\Sigma_{xy}).
+\end{aligned}\]</div>
+<p>These ODEs are coupled and nonlinear. We will build intuition through three cases: first a single coordinate, then independent coordinates, and finally interacting coordinates. In each, we ask how α changes the dynamics of β.</p>
+
+<h3 id="sec-2-2">2.2 Scalar case: \(\Sigma_{xx}=\sigma_x^2\)</h3>
+<p>Start with one coordinate and σₓ² &gt; 0. Up to an additive constant, the loss is</p>
+<div class="eq">\[\mathcal L(w,a)=\frac{\sigma_x^2}{2}(wa-\beta^\star)^2.\]</div>
+<p>The symmetry between the dynamics of w and a gives a conserved quantity:</p>
+<div class="eq">\[\frac{\mathrm d}{\mathrm dt}(w^2-a^2)=2w\dot w-2a\dot a=0,\qquad w(t)^2-a(t)^2=\alpha^2.\]</div>
+<p>For β⋆ &gt; 0, the landscape has a saddle at the origin and a valley of minima along wa = β⋆. Training starts at (α, 0) and stays on this conserved hyperbola. Try changing α below: how does the starting point relate to the valley, and how does β approach its target?</p>
+
+<div class="sim dln" id="fig-scalar" data-kind="landscape">
+  <div class="controls" role="group" aria-label="scalar initialization controls">
+    <div class="alpha"><label for="scalar-alpha">α</label><input id="scalar-alpha" data-id="init-alpha" type="range" min="-3" max="0.6020599913279624" step="any" value="-1.522878745" aria-label="Initialization scale alpha, log scale"><output data-id="alpha-out" for="scalar-alpha">0.03</output></div>
+    <div class="group"><button class="preset" data-alpha="0.01">α = 0.01 <small>rich</small></button><button class="preset" data-alpha="1">α = 1</button><button class="preset" data-alpha="4">α = 4 <small>lazy</small></button></div>
+  </div>
+  <p class="dln-shared-note">One shared α for all three experiments in Section 2.</p>
+  <div class="plots">
+  <figure class="panel "><figcaption><b>Scalar loss landscape</b><span>β⋆ = 1 · σₓ² = 1</span></figcaption><canvas data-id="pCv" role="img" aria-label="Scalar loss colormap and contours, the minimum valley, the saddle, and the conserved hyperbola through the initialization. Axes stay fixed as alpha changes."></canvas><div class="stats"><span>start <b data-id="start">–</b></span><span>minimum on curve <b data-id="minimum">–</b></span></div></figure>
+  <figure class="panel "><figcaption><b>Predictor over time</b><span>β(0) = 0 · β⋆ = 1</span></figcaption><canvas data-id="bCv" role="img" aria-label="Exact scalar predictor beta as a function of natural time, for the selected initialization scale."></canvas><div class="stats"><span>target <b>1</b></span><span>half-learning time <b data-id="beta-half">–</b></span></div></figure>
+  </div>
+  <div class="legend"><span><i class="lossbar viridis"></i>low → high loss</span><span><i class="sw" style="background:#f39a78"></i>w² − a² = α²</span><span><i class="dash"></i>white: minima · dotted: w = a</span><span><i class="sw" style="background:var(--accent)"></i>β(t)</span></div>
+  <p class="figcap"><b>Scalar example.</b> Left: the loss landscape, the conserved hyperbola (orange), and the minimum valley (white). The open marker is (α, 0); the red marker is the minimum on its conserved curve. Right: the exact predictor β(t), on the same time axis for every α. The fixed range 0 ≤ t ≤ 9 includes the half-learning time t ≈ 7.6 at the smallest α = 0.001. Parameter axes and the loss color scale also stay fixed.</p>
+</div>
+
+<p><strong>Small α: near the saddle.</strong> The gradient is initially tiny, so learning begins with a long plateau before a sigmoidal transition.</p>
+<p><strong>Large α: near a minimum.</strong> The point (α, β⋆/α) is only β⋆/α away. A small change in a fits the target while w barely moves, giving an exponential approach.</p>
+<p>The initial loss is identical; what changes is the distance to a solution in <em>parameter space</em>. These two limits give</p>
+<div class="eq">\[\beta(t)\approx\begin{cases}
+\displaystyle\left(1-\frac{1}{1+\frac{\alpha^2}{4\beta^\star}e^{2\sigma_x^2\beta^\star t}}\right)\beta^\star,&\alpha\to0^+\quad\text{(sigmoidal)},\\[12pt]
+\displaystyle\left(1-e^{-\sigma_x^2\alpha^2t}\right)\beta^\star,&\alpha\to\infty\quad\text{(exponential)}.
+\end{cases}\]</div>
+<p>The sigmoid describes the delayed transition for small positive α; at exactly α = 0, training stays at the saddle. An exact solution smoothly connects the two regimes for every α &gt; 0. Negative targets give the reflected picture.</p>
+
+<details class="dln-detail" id="scalar-solution">
+<summary>Derivation: the exact scalar solution and its limits</summary>
+<p>The conserved quantity suggests setting z = a/w. Then</p>
+<div class="eq">\[\beta=\frac{\alpha^2z}{1-z^2},\qquad \dot z=\sigma_x^2\big[\beta^\star(1-z^2)-\alpha^2z\big],\qquad z(0)=0.\]</div>
+<p>This is a separable Riccati equation. Define</p>
+<div class="eq">\[R=\sqrt{\alpha^4+4(\beta^\star)^2},\qquad c=\frac{2\beta^\star}{R+\alpha^2}.\]</div>
+<p>Integrating gives the exact dynamics used in the figures:</p>
+<div class="eq">\[\begin{aligned}
+z(t)&=c\,\frac{1-e^{-\sigma_x^2Rt}}{1+c^2e^{-\sigma_x^2Rt}},\\[6pt]
+\beta(t)&=\frac{\alpha^2z(t)}{1-z(t)^2}.
+\end{aligned}\]</div>
+<p>For small α and β⋆ &gt; 0, expanding this solution near its transition gives the sigmoid above. This is a delayed-time limit: at fixed time, β(t) → 0 as α → 0⁺. For large α, the predictor equation reduces to \(\dot\beta\approx\sigma_x^2\alpha^2(\beta^\star-\beta)\), yielding the exponential on the time scale τ = α²t. See also <a href="https://arxiv.org/abs/2409.14623">Dominé et al. (2024)</a>.</p>
+</details>
+
+<h3 id="sec-2-3">2.3 Isotropic case: \(\Sigma_{xx}=\sigma_x^2 I_d\)</h3>
+<p>We can extend the scalar setting to d dimensions without solving anything new. With isotropic inputs, each coordinate of β follows an independent scalar ODE with its own target β⋆ᵢ, so the solutions above apply coordinate by coordinate. What changes is their <em>relative timing</em>.</p>
+<p>Explore d = 2 below, with β⋆ = (1, 0.5). Compare the time each coordinate takes to learn half its target, and watch how those times shape the joint path.</p>
+
+<div class="sim dln" id="fig-delta" data-kind="white">
+  <div class="controls" role="group" aria-label="isotropic initialization controls">
+    <div class="alpha"><label for="isotropic-alpha">α</label><input id="isotropic-alpha" data-id="init-alpha" type="range" min="-3" max="0.6020599913279624" step="any" value="-1.522878745" aria-label="Initialization scale alpha, log scale"><output data-id="alpha-out" for="isotropic-alpha">0.03</output></div>
+    <div class="group"><button class="preset" data-alpha="0.01">α = 0.01 <small>rich</small></button><button class="preset" data-alpha="1">α = 1</button><button class="preset" data-alpha="4">α = 4 <small>lazy</small></button></div>
+  </div>
+  <div class="five-plots"><figure class="panel "><figcaption><b>Coordinate 1 · parameters</b><span>β⋆₁ = 1</span></figcaption><canvas data-id="p0" role="img" aria-label="Coordinate 1 parameter-space loss colormap, contours and trajectory, with target 1."></canvas><div class="stats"><span>(w₁, a₁) <b data-id="w0">–</b></span></div></figure><figure class="panel "><figcaption><b>Coordinate 1 · predictor</b><span>β⋆₁ = 1</span></figcaption><canvas data-id="b0" role="img" aria-label="Coordinate 1 predictor over time; both coordinate plots share time and predictor axes."></canvas><div class="stats"></div></figure><figure class="panel "><figcaption><b>Coordinate 2 · parameters</b><span>β⋆₂ = 0.5</span></figcaption><canvas data-id="p1" role="img" aria-label="Coordinate 2 parameter-space loss colormap, contours and trajectory, with target 0.5."></canvas><div class="stats"><span>(w₂, a₂) <b data-id="w1">–</b></span></div></figure><figure class="panel "><figcaption><b>Coordinate 2 · predictor</b><span>β⋆₂ = 0.5</span></figcaption><canvas data-id="b1" role="img" aria-label="Coordinate 2 predictor over time; both coordinate plots share time and predictor axes."></canvas><div class="stats"></div></figure><figure class="panel joint"><figcaption><b>Joint predictor space</b><span>β⋆ = (1, 0.5)</span></figcaption><canvas data-id="qCv" role="img" aria-label="Two-coordinate predictor trajectory with circular loss contours and the straight lazy-limit path."></canvas><div class="joint-details"><table aria-label="Learning time and progress for each coordinate"><thead><tr><th>Coordinate</th><th>Half-time</th><th>Learned</th></tr></thead><tbody><tr><th class="coord1">β₁ · target 1</th><td data-id="half0">–</td><td data-id="fraction0">–</td></tr><tr><th class="coord2">β₂ · target 0.5</th><td data-id="half1">–</td><td data-id="fraction1">–</td></tr></tbody></table><p data-id="story"></p></div><div class="stats"><span>β <b data-id="vector">–</b></span></div></figure></div>
+  <div class="playback"><button class="primary" data-id="play">Replay</button><output data-id="time" for="isotropic-time">t = 0</output><input id="isotropic-time" data-id="scrub" type="range" min="0" max="1" step="0.001" value="1" aria-label="isotropic playback time"><small>Natural time · σₓ² = 1 · window adapts to α</small></div>
+  <div class="legend"><span><i class="sw" style="background:var(--accent)"></i>coordinate 1 / joint path</span><span><i class="sw" style="background:var(--coord2)"></i>coordinate 2</span><span><i class="lossbar viridis"></i>parameter loss</span><span><i class="lossbar blues"></i>predictor loss</span><span>color bars: low → high</span></div>
+  <p class="figcap"><b>Figure 2.</b> Isotropic inputs Σₓₓ = I₂ and target β⋆ = (1, 0.5). Each row shows one coordinate’s parameter path and predictor, with shared axes. The larger panel combines them into a joint trajectory through the loss contours; the dashed line is the direct path to β⋆. Use Replay or scrub through time to compare their progress.</p>
+</div>
+
+<p>To quantify this timing, let \(t_{1/2,i}\) be the time at which \(\beta_i(t)=\beta_i^\star/2\), for a nonzero target. Setting the scalar solutions above equal to half their target gives</p>
+<div class="eq">\[t_{1/2,i}\sim\begin{cases}
+\displaystyle\frac{\log(4|\beta_i^\star|/\alpha^2)}{2\sigma_x^2|\beta_i^\star|},&\alpha\to0^+,\\[10pt]
+\displaystyle\frac{\log 2}{\sigma_x^2\alpha^2},&\alpha\to\infty.
+\end{cases}\]</div>
+<p>In the lazy limit, the learning time is independent of the target: all components learn the same fraction together, so β moves directly toward β⋆. In the rich limit, the leading learning time is inversely proportional to |β⋆ᵢ|. Larger components are learned first, producing the increasingly stepwise, coordinatewise path in the figure.</p>
+<p>Yet every α reaches the same β⋆. Can initialization also change the final predictor? To see this, we need inputs for which several predictors fit equally well.</p>
+
+<h3 id="sec-2-4">2.4 Anisotropic case: \(\Sigma_{xx}\succeq0\)</h3>
+<p>With anisotropic inputs, the coordinates can interact. The conserved quantities \(w_i^2-a_i^2=\alpha^2\) still hold, letting us eliminate w and a and obtain a self-consistent ODE entirely in β-space. The resulting dynamics are <em>preconditioned gradient flow</em>:</p>
+<div class="eq">\[\dot\beta=-\underbrace{P_\alpha(\beta)}_{\text{preconditioner}}\,\underbrace{(\Sigma_{xx}\beta-\Sigma_{xy})}_{\partial\mathcal L/\partial\beta},\qquad P_\alpha(\beta)=\operatorname{diag}\!\left(\sqrt{\alpha^4+4\beta_i^2}\right).\]</div>
+<p>This α-dependent matrix is positive definite for every α &gt; 0. It rescales the loss gradient differently along each coordinate, with two limiting forms:</p>
+<div class="eq">\[\begin{aligned}
+P_\alpha(\beta)&\longrightarrow2\operatorname{diag}(|\beta_i|) &&(\alpha\to0^+),\\[4pt]
+\alpha^{-2}P_\alpha(\beta)&\longrightarrow I_d &&(\alpha\to\infty).
+\end{aligned}\]</div>
+<p>Small α reinforces active coordinates; the limiting gain vanishes at zero. Large α gives ordinary least-squares gradient flow after a constant rescaling of time.</p>
+<p>The preconditioner is the inverse Hessian of a convex, nonnegative function called the <em>hyperbolic entropy</em>, \(\Phi_\alpha(\beta)\ge0\):</p>
+<div class="eq">\[P_\alpha(\beta)=\big[\nabla^2\Phi_\alpha(\beta)\big]^{-1}.\]</div>
+<p>This gives the preconditioner a geometric meaning: for the same loss gradient, directions where Φα is flatter receive larger updates, while directions with greater curvature receive smaller ones. Steepest descent in this local geometry is called <em>mirror flow</em>. The geometry shapes both the learning path and the solution it selects.</p>
+
+<details class="dln-detail" id="entropy-derivation">
+<summary>Derivation: from hyperbolic entropy to the preconditioner</summary>
+<p>With the normalization \(\Phi_\alpha(0)=0\), the hyperbolic entropy is</p>
+<div class="eq">\[\Phi_\alpha(\beta)=\frac14\sum_{i=1}^d\left[2\beta_i\operatorname{arsinh}\!\left(\frac{2\beta_i}{\alpha^2}\right)-\sqrt{\alpha^4+4\beta_i^2}+\alpha^2\right].\]</div>
+<p>Differentiating coordinate by coordinate gives</p>
+<div class="eq">\[\begin{aligned}
+\frac{\partial\Phi_\alpha}{\partial\beta_i}&=\frac12\operatorname{arsinh}\!\left(\frac{2\beta_i}{\alpha^2}\right),\\[6pt]
+\frac{\partial^2\Phi_\alpha}{\partial\beta_i\partial\beta_j}&=\begin{cases}(\alpha^4+4\beta_i^2)^{-1/2},&i=j,\\0,&i\ne j.\end{cases}
+\end{aligned}\]</div>
+<p>Inverting this diagonal Hessian recovers Pα. Equivalently, \(\frac{\mathrm d}{\mathrm dt}\nabla\Phi_\alpha(\beta)=-\partial\mathcal L/\partial\beta\), the <em>mirror-flow</em> form of the same dynamics.</p>
+</details>
+
+<p>Up to an α-dependent positive factor, the limiting shape of this potential is</p>
+<div class="eq">\[\Phi_\alpha(\beta)\ \propto\ \begin{cases}\|\beta\|_1,&\alpha\to0^+,\\[3pt]\|\beta\|_2^2,&\alpha\to\infty.\end{cases}\]</div>
+<p>Starting from β = 0, training selects the least-squares fit with minimum Φα. Thus the limiting solutions minimize ℓ₁ or ℓ₂, respectively (<a href="https://proceedings.mlr.press/v125/woodworth20a.html">Woodworth et al., 2020</a>). On its delayed time scale, the small-α path also becomes a sequence of sparse fits, reminiscent of LARS under a general-position assumption (<a href="https://arxiv.org/abs/2304.00488">Pesme and Flammarion, 2023</a>).</p>
+<p>Try the rank-one example below. Every point on the black line fits the data; changing α changes which one training selects. The potential contours move between rounded and diamond-like shapes, making the ℓ₂-to-ℓ₁ transition visible.</p>
+
+<div class="sim dln three" id="fig-aniso" data-kind="general">
+  <div class="controls" role="group" aria-label="general initialization controls">
+    <div class="alpha"><label for="general-alpha">α</label><input id="general-alpha" data-id="init-alpha" type="range" min="-3" max="0.6020599913279624" step="any" value="-1.522878745" aria-label="Initialization scale alpha, log scale"><output data-id="alpha-out" for="general-alpha">0.03</output></div>
+    <div class="group"><button class="preset" data-alpha="0.01">α = 0.01 <small>rich</small></button><button class="preset" data-alpha="1">α = 1</button><button class="preset" data-alpha="4">α = 4 <small>lazy</small></button></div>
+  </div>
+  <div class="data-angle"><label for="general-angle">Input direction</label><input id="general-angle" data-id="angle" type="range" min="10" max="40" step="0.1" value="26.565051177" aria-label="Direction of the observed input in degrees"><output data-id="angle-out" for="general-angle">26.6°</output><small>Changes the data; α remains the only initialization knob.</small></div>
+  <div class="plots">
+  <figure class="panel "><figcaption><b>Predictor space</b><span>vᵀβ = vᵀβ⋆</span></figcaption><canvas data-id="aCv" role="img" aria-label="Predictor loss colormap, multiple dark hyperbolic-entropy contours, network and uniformly preconditioned trajectories, and direction arrows. The minimum L1 and L2 solutions are marked."></canvas><div class="stats"><span>β∞ <b data-id="endpoint">–</b></span><span>deflection <b data-id="deflection">–</b></span></div></figure>
+  <figure class="panel "><figcaption><b>Preconditioner shape</b><span>unit circle under P / tr P</span></figcaption><canvas data-id="eCv" role="img" aria-label="Current preconditioner shape compared with its round initial shape; dotted line shows the input direction."></canvas><div class="stats"><span>P₁ / P₂ <b data-id="ratio">–</b></span></div></figure>
+  <figure class="panel "><figcaption><b>Preconditioner gains</b><span>P₁ (blue) · P₂ (orange)</span></figcaption><canvas data-id="sCv" role="img" aria-label="Both diagonal entries of the preconditioner over time on a log scale, compared with their shared initial value alpha squared."></canvas><div class="stats"><span>P₁ / α² <b data-id="growth0">–</b></span><span>P₂ / α² <b data-id="growth1">–</b></span></div></figure>
+  </div>
+  <div class="playback"><button class="primary" data-id="play">Replay</button><output data-id="time" for="general-time">t = 0</output><input id="general-time" data-id="scrub" type="range" min="0" max="1" step="0.001" value="1" aria-label="general playback time"><small>Natural time · η = 1 · window adapts to α</small></div>
+  <div class="legend"><span><i class="sw" style="background:var(--accent)"></i>network</span><span><i class="dash"></i>uniform preconditioner / initial shape</span><span><i class="dash mirror-key"></i>potential contours Φα</span><span><i class="lossbar blues"></i>low → high loss</span><span>arrows: steepest descent (black), network flow (blue)</span></div>
+  <p class="figcap"><b>Figure 3.</b> Rank-one inputs Σₓₓ = 2vvᵀ, target β⋆ = (1, 0), and β(0) = 0. At the default v = (2, 1)/√5, the minimum-ℓ₂ and minimum-ℓ₁ fits are (0.8, 0.4) and (1, 0). Left: the selected trajectory and potential contours; the thick contour meets the selected solution. The dashed trajectory uses P = α²I. Arrows show gradient and network-flow directions. Middle: the shape of P. Right: its two diagonal gains, compared with their common initial value.</p>
+</div>
+
+<h3 id="sec-2-5">2.5 Recap: one initialization scale, two regimes</h3>
+<p>One initialization scale controls all of these properties:</p>
+<div class="dln-table-wrap"><table class="dln-summary">
+<thead><tr><th scope="col">Small α · rich</th><th scope="col">Large α · lazy</th></tr></thead>
+<tbody>
+<tr><td>Initialization near a saddle</td><td>Initialization near a minimum</td></tr>
+<tr><td>Delayed, sigmoidal growth</td><td>Exponential relaxation</td></tr>
+<tr><td>Larger components learned first</td><td>Components learned together</td></tr>
+<tr><td>Coordinate-dependent preconditioning</td><td>Uniform preconditioning</td></tr>
+<tr><td>Sparse regression · ℓ₁</td><td>Ordinary regression · ℓ₂</td></tr>
+</tbody></table></div>
+<p>The scalar and isotropic cases explain the first three rows; the anisotropic case shows how the geometry can also change the selected solution. We next ask how these ideas extend to nonlinear networks.</p>
+
+<h2 id="sec-3">3. Beyond the linear model: lazy and rich training in nonlinear networks</h2>
+<p>The minimal linear model of <a href="#sec-2">Section 2</a> can be solved exactly. The real question is whether the same phenomenon survives in nonlinear networks, and whether the same tools can measure it. We introduce the neural tangent kernel, show how it generalizes the preconditioned dynamics of <a href="#sec-2">Section 2</a> to arbitrary networks and use it to define the lazy regime precisely.</p>
+<p>The lazy regime has a precise meaning in any network, linear or not, and the neural tangent kernel (NTK) of <a href="https://arxiv.org/abs/1806.07572">Jacot et al. (2018)</a> is the tool that makes it precise.</p>
+<p><strong>From parameters to predictions.</strong> Take a network f(x; θ) with p parameters, trained on n examples with the empirical loss</p>
+<div class="eq">\[\mathcal{L}(\theta) = \frac{1}{n} \sum_{i=1}^{n} \ell\big(f(x^{(i)}; \theta),\, y^{(i)}\big), \qquad \nabla_\theta \mathcal{L}(\theta) = \frac{1}{n} \sum_{i=1}^{n} \nabla_\theta f(x^{(i)}; \theta)\, \nabla_f \ell\big(f, y^{(i)}\big)\]</div>
+<p>With small steps, gradient descent becomes gradient flow, dθ/dt = −∇θ ℒ(θ). Applying the chain rule once more tells us how the prediction at any input x changes:</p>
+<div class="eq">\[\frac{d f(x; \theta)}{dt} = -\frac{1}{n} \sum_{i=1}^{n} \underbrace{\nabla_\theta f(x; \theta)^\top \nabla_\theta f(x^{(i)}; \theta)}_{K(x,\, x^{(i)};\, \theta)} \; \nabla_f \ell\big(f, y^{(i)}\big)\]</div>
+<p class="aside">Note: Do you recognise the preconditioned gradient flow from <a href="#sec-2-4">Section 2.4</a>?</p>
+<p><strong>The neural tangent kernel.</strong> The quantity in the brace is the NTK:</p>
+<div class="eq">\[K(x, x'; \theta) = \nabla_\theta f(x; \theta)^\top \nabla_\theta f(x'; \theta) = \sum_{k=1}^{p} \frac{\partial f(x; \theta)}{\partial \theta_k} \frac{\partial f(x'; \theta)}{\partial \theta_k}\]</div>
+<p>It measures how much a gradient step on example x′ moves the prediction at x. Equivalently, it is an ordinary kernel with feature map φ(x) = ∇θ f(x; θ). The equation above is exact, but in general the kernel depends on the current parameters, so it changes as the network trains.</p>
+<p><strong>Back to the diagonal network.</strong> For the network of <a href="#sec-2">Section 2</a>, the output on an input x is xᵀβ = Σᵢ xᵢwᵢaᵢ, with parameters θ = (w, a). Its gradients with respect to wᵢ and aᵢ are xᵢaᵢ and xᵢwᵢ, so its NTK is</p>
+<div class="eq">\[K(x, x'; \theta) = \nabla_\theta (x^\top\beta)^\top \nabla_\theta (x'^\top\beta) = \sum_{i=1}^d x_i x'_i\,(w_i^2 + a_i^2) = x^\top P_\alpha(\beta)\, x'\]</div>
+<p>This expresses the kernel through the preconditioner from <a href="#sec-2-4">Section 2.4</a>. The lazy network that did kernel regression with a fixed P was training with a frozen NTK, and the rich network was training with an NTK that changes.</p>
+<p><strong>The lazy regime: a frozen kernel.</strong> Much of our understanding of the lazy regime comes from linearizing the network around its parameters at initialization. Writing ωₜ for how far the parameters have moved:</p>
+<div class="eq">\[f_t(x) \;\approx\; f^{\text{lin}}_t(x) \;\equiv\; f_0(x) + \nabla_\theta f_0(x)^\top \omega_t, \qquad \omega_t \equiv \theta_t - \theta_0\]</div>
+<p>The network is in the lazy regime if this linear model tracks it throughout training: the dynamics of fˡⁱⁿₜ(x) match the dynamics of fₜ(x). When is that a good approximation? To answer, we derive both dynamics and compare them. Write X for the training inputs.</p>
+<p><em>The linearized model.</em> Its parameters follow gradient flow, ω̇ₜ = θ̇ₜ = −η ∇θ f₀(X) ∇fˡⁱⁿ(X) ℒ. Substituting into the model gives</p>
+<div class="eq">\[\dot f^{\text{lin}}_t(x) = \nabla_\theta f_0(x)^\top \dot\omega_t = -\eta\, \nabla_\theta f_0(x)^\top \nabla_\theta f_0(X)\, \nabla_{f^{\text{lin}}_t(X)} \mathcal{L} = -\eta\, K_0(x, X)\, \nabla_{f^{\text{lin}}_t(X)} \mathcal{L}\]</div>
+<p>This is kernel regression. The kernel K₀ measures the similarity between two inputs through a feature map: the gradient of the network with respect to its parameters, taken at initialization. This is the NTK at initialization, and the linearized model is doing linear regression in the feature space it defines. That space can be highly nonlinear in x, but it is fixed before training starts.</p>
+<p><em>The full network.</em> The same steps, with θ̇ₜ = −η ∇θ fₜ(X) ∇f(X) ℒ, give</p>
+<div class="eq">\[\dot f_t(x) = \nabla_\theta f_t(x)^\top \dot\theta_t = -\eta\, \nabla_\theta f_t(x)^\top \nabla_\theta f_t(X)\, \nabla_{f_t(X)} \mathcal{L} = -\eta\, K_t(x, X)\, \nabla_{f_t(X)} \mathcal{L}\]</div>
+<p>The form is the same, but now the kernel Kₜ can move during training. The linear model is therefore a good approximation exactly when the NTK stays fixed. If Kₜ ≈ K₀ throughout training, the network has the same dynamics as its linearization around initialization, and this is what we call lazy.</p>
+<p>This is the precise version of the intuition from <a href="#sec-1">the opening experiment</a>: lazy training happens when a global minimum sits close to initialization. The kernel stays frozen only if the parameters barely move, and they only need to barely move if a minimum lies within reach of the linearization. The network then reaches it before its features have time to change. When the nearest minimum is far away, the parameters must travel, the kernel changes along the way, and the network learns new features.</p>
+<h2 id="sec-4">4. How to enter the lazy regime: output scaling, infinite width, variance of initialization, relative scale</h2>
+<p>We discuss the factors that move a network between the lazy and rich regimes: width, initialization scale, output scale, and the relative scale across layers.</p>
+<h3 id="sec-4-1">4.1 Output scaling</h3>
+<p>An output multiplier provides another route to lazy training, and <a href="https://arxiv.org/abs/1812.07956">Chizat et al. (2018)</a> explain why it works. They give a simple criterion for when training is lazy, comparing how far the function must travel with how quickly its linear approximation breaks down:</p>
+<div class="eq">\[\kappa(\theta_0) = \big\|\, Y - f(\theta_0) \big\| \, \frac{\big\| \nabla^2_\theta f(\theta_0) \big\|}{\big\| \nabla_\theta f(\theta_0) \big\|^2}\]</div>
+<p>The first factor is the distance to the targets in function space. The second compares the curvature of the model with its sensitivity to the parameters. When κ is small, the network reaches the targets before its linearization stops being accurate, so training is lazy. Replace f by γf and start from f(θ₀) = 0. The distance to the targets stays the same, the curvature grows like γ, and the squared sensitivity grows like γ², so κ shrinks like 1/γ.</p>
+<h3 id="sec-4-2">4.2 Infinite width</h3>
+<p>Width is the route through which the NTK was first discovered. <a href="https://arxiv.org/abs/1806.07572">Jacot et al. (2018)</a> showed that, in the NTK parameterization, where each layer's output is scaled by one over the square root of its width, two things happen as the width goes to infinity. The NTK at initialization becomes deterministic, independent of the random draw of the weights, and it stays constant throughout training. The intuition is that, with many neurons sharing the work, each weight only needs to move by an amount that shrinks with the width to change the output by a fixed amount. The parameters, and with them the features, barely move. <a href="https://arxiv.org/abs/1902.06720">Lee et al. (2019)</a> made this precise: wide networks of any depth evolve as their linearization around initialization.</p>
+<p>The parameterization matters, though. Our student uses the mean-field scaling 1/n rather than 1/√n (<a href="https://arxiv.org/abs/1804.06561">Mei et al., 2018</a>), and under that scaling infinite width does not freeze the kernel: features keep being learned. For a two-layer network, the NTK parameterization is the mean-field one with output multiplier γ = √n. Increasing the width in the NTK parameterization is therefore the same as increasing γ, which ties this route back to the output scaling of <a href="#sec-4-1">Section 4.1</a>: large width leads to small relative parameter movement, a fixed representation, and NTK dynamics.</p>
+<h3 id="sec-4-3">4.3 Variance of initialization</h3>
+<p>The variance of the initial weights is the knob used in <a href="#sec-1">Section 1</a>. <a href="https://arxiv.org/abs/1312.6120">Saxe, McClelland &amp; Ganguli (2014)</a> solved the learning dynamics of deep linear networks exactly and showed what happens when training starts from small random weights. The network begins near a saddle point at the origin, and each singular mode of the input–output map is learned in its own stage: a long plateau, then a sharp, sigmoidal transition, with the strongest modes learned first. This is rich learning, since the weights grow from near zero and align with the structure of the task. As the initial variance grows, the plateaus shrink and the dynamics approach the smooth, exponential decay of the lazy regime, because a large initialization already places the network close to a solution. <a href="https://arxiv.org/abs/2002.09277">Woodworth et al. (2020)</a> make this transition explicit in diagonal linear networks, where the initialization scale interpolates between a kernel regime and a rich regime with a sparsity-promoting implicit bias.</p>
+<h3 id="sec-4-4">4.4 Relative scale</h3>
+<p>How the weights are distributed across layers matters too. In a two-layer linear network f(x) = W₂W₁x, gradient flow conserves the difference λ = W₂ᵀW₂ − W₁W₁ᵀ, so the relative scale of the layers set at initialization persists throughout training. This is the matrix version of the conserved difference w² − a² = α² of <a href="#sec-2">Section 2</a>, where we saw exactly how it moves a network between the two regimes. <a href="https://arxiv.org/abs/2409.14623">Dominé et al. (2024)</a> derive the exact learning dynamics for these λ-balanced initializations, including how the representations and the NTK evolve. They show that the relative scale alone moves the network along the spectrum from rich to lazy: balanced, small initializations learn task-specific representations with sigmoidal dynamics, while strongly unbalanced ones keep the NTK nearly fixed and learn lazily, even when the overall scale is moderate. <a href="https://proceedings.neurips.cc/paper_files/paper/2024/file/94074dd5a072d28ff75a76dabed43767-Paper-Conference.pdf">Kunin et al. (2024)</a> extend this picture to nonlinear networks and realistic networks. They show that the direction of the imbalance matters: initializations that let earlier layers learn faster can accelerate rich feature learning.</p>
+<h2 id="sec-5">5. Takeaway</h2>
+<ul><li><strong>The same architecture can learn in qualitatively different ways.</strong> Initialization, parameter scaling, and network width can fundamentally change both the learning dynamics and the representations a network develops.</li><li><strong>In the lazy regime, learning is primarily driven by the initial representation.</strong> The network makes only small parameter updates, leveraging high-dimensional features already present at initialization to achieve an effective readout through a linear decoder. This limiting regime is defined by a fixed Neural Tangent Kernel (NTK).</li><li><strong>The rich regime is characterized by feature learning.</strong> Rather than relying primarily on fixed random features, the network's parameters evolve during training to develop task-specific representations. This process is often associated with sigmoidal learning curves and is thought to play an important role in the generalization and feature-extraction capabilities of practical deep learning. This regime is defined by a dynamic Neural Tangent Kernel (NTK). <strong>Rich learning is not a single, well-defined regime.</strong> It is often characterized simply as the opposite of lazy learning, but architecture, initialization, width, and relative layer scaling can produce a broader spectrum of feature-learning behaviors.</li><li><strong>What controls the regime is how far the initialization is from an interpolating solution,</strong> and many parameters and architectural choices set that distance. A sufficiently large output scale places a minimum close to initialization, which favors near-linear dynamics and fixed-kernel regression. Width and the relative scale of the layers shape the extent of feature learning in a similar way, as discussed in <a href="#sec-2">Section 2</a> (linear networks) and <a href="#sec-4">Section 4</a> (width).</li><li><strong>The regime also decides which solution is learned.</strong> When many solutions fit the data, a frozen kernel returns the kernel-regression (minimum-ℓ₂) solution, while a kernel that changes during training can reach a different one, such as the sparse solution of the diagonal network in <a href="#sec-2-4">Section 2.4</a>. This implicit bias is what ties the learning regime to generalization.</li></ul>
+<p><strong>Overall takeaway:</strong> Initialization and scaling do more than affect optimization speed: they shape what a network learns. By controlling the distance from initialization to a solution, they help determine whether learning relies on fixed features or on representations that evolve to match the task</p>
+<h2 id="references">References</h2>
+<ul><li>Atanasov, A., Bordelon, B., &amp; Pehlevan, C. (2021). Neural networks as kernel learners: the silent alignment effect. ICLR 2022.</li><li>Chizat, L., &amp; Bach, F. (2020). Implicit bias of gradient descent for wide two-layer neural networks trained with the logistic loss. COLT 2020.</li><li>Chizat, L., Oyallon, E., &amp; Bach, F. (2018). <a href="https://arxiv.org/abs/1812.07956">On lazy training in differentiable programming</a>. NeurIPS 2019.</li><li>Cristianini, N., Shawe-Taylor, J., Elisseeff, A., &amp; Kandola, J. (2002). On kernel-target alignment. NeurIPS 14.</li><li>Dominé, C. C. J., Anguita, N., Proca, A. M., Braun, L., Kunin, D., Mediano, P. A. M., &amp; Saxe, A. M. (2024). <a href="https://arxiv.org/abs/2409.14623">From lazy to rich: exact learning dynamics in deep linear networks</a>. ICLR 2025.</li><li>Fort, S., Dziugaite, G. K., Paul, M., Kharaghani, S., Roy, D. M., &amp; Ganguli, S. (2020). Deep learning versus kernel learning: an empirical study of loss landscape geometry and the time evolution of the neural tangent kernel. NeurIPS 2020.</li><li>Gunasekar, S., Lee, J., Soudry, D., &amp; Srebro, N. (2018). <a href="https://arxiv.org/abs/1802.08246">Characterizing implicit bias in terms of optimization geometry</a>. ICML 2018.</li><li>Jacot, A., Gabriel, F., &amp; Hongler, C. (2018). <a href="https://arxiv.org/abs/1806.07572">Neural tangent kernel: convergence and generalization in neural networks</a>. NeurIPS 2018.</li><li>Kunin, D., Raventós, A., Dominé, C., Chen, F., Klindt, D., Saxe, A., &amp; Ganguli, S. (2024). <a href="https://proceedings.neurips.cc/paper_files/paper/2024/file/94074dd5a072d28ff75a76dabed43767-Paper-Conference.pdf">Get rich quick: exact solutions reveal how unbalanced initializations promote rapid feature learning</a>. NeurIPS 2024.</li><li>Lee, J., Xiao, L., Schoenholz, S. S., Bahri, Y., Novak, R., Sohl-Dickstein, J., &amp; Pennington, J. (2019). <a href="https://arxiv.org/abs/1902.06720">Wide neural networks of any depth evolve as linear models under gradient descent</a>. NeurIPS 2019.</li><li>Lyu, K., &amp; Li, J. (2020). Gradient descent maximizes the margin of homogeneous neural networks. ICLR 2020.</li><li>Mei, S., Montanari, A., &amp; Nguyen, P.-M. (2018). <a href="https://arxiv.org/abs/1804.06561">A mean field view of the landscape of two-layer neural networks</a>. PNAS.</li><li>Nacson, M. S., Gunasekar, S., Lee, J. D., Srebro, N., &amp; Soudry, D. (2019). Lexicographic and depth-sensitive margins in homogeneous and non-homogeneous deep models. ICML 2019.</li><li>Savarese, P., Evron, I., Soudry, D., &amp; Srebro, N. (2019). How do infinite width bounded norm networks look in function space? COLT 2019.</li><li>Saxe, A. M., McClelland, J. L., &amp; Ganguli, S. (2014). <a href="https://arxiv.org/abs/1312.6120">Exact solutions to the nonlinear dynamics of learning in deep linear neural networks</a>. ICLR 2014.</li><li>Simon, J. <a href="https://jamiesimon.io/lazy-vs-rich/">Lazy vs. rich training dynamics: it's all in the output multiplier</a>. Blog post.</li><li>Weng, L. (2022). <a href="https://lilianweng.github.io/posts/2022-09-08-ntk/">Some math behind neural tangent kernel</a>. Lil'Log.</li><li>Woodworth, B., Gunasekar, S., Lee, J. D., Moroshko, E., Savarese, P., Golan, I., Soudry, D., &amp; Srebro, N. (2020). <a href="https://proceedings.mlr.press/v125/woodworth20a.html">Kernel and rich regimes in overparametrized models</a>. COLT 2020.</li></ul>
+<p class="simnote">The scalar predictor plot and Figure 2 evaluate the exact scalar solution of <a href="#sec-2">Section 2</a>. Figure 3 uses an exact predictor orbit with numerically integrated time; its endpoint is solved directly. Section 2 uses one shared α and natural gradient-flow time (η = 1). Figure 1: teacher with k = 3 neurons, student with n = 200, inputs x ~ N(0, I₂), a(0) = 0, and independent Wᵢⱼ(0) ~ N(0, α), where α is the variance. The same random draws are rescaled across α. Full-batch gradient descent uses 50 fixed training samples; test loss uses 500 independent samples. The step size is 0.5n / max(s, 3), with s = (‖a‖² + ‖W‖²<sub>F</sub>)/n, using the same norm-based rule for every α. The horizontal axis counts gradient steps, not gradient-flow time. This adapts the teacher–student experiment of Chizat et al. (2018).</p>
+</article>
+</div>
+<script>
+function mountSim(root){
+const n = 200, k = 3, N = 50, NT = 500, TEST_EVERY = 3, ETA = 0.5, MAXSTEP = 3000, STEPS_PER_FRAME = 14;
+const $ = id => root.querySelector('[data-id="'+id+'"]');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function rng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;}}
+function gauss(r){let u=0;while(!u)u=r();const v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+let S = null, running = false, past = [], raf = 0;
+const camera={yaw:-.7,pitch:.65};
+let surfaceRenderer=null;
+const alphaVal = () => Math.pow(10, +$('alpha').value);
+const fmtA = a => a >= 10 ? a.toFixed(0) : a >= 1 ? a.toFixed(a % 1 ? 1 : 0) : a >= 0.1 ? a.toFixed(2) : a.toFixed(3);
+function short(value){return value===0?'0':Math.abs(value)>=10?value.toFixed(0):Math.abs(value)>=.01?Number(value.toPrecision(2)).toString():value.toExponential(1);}
+
+function init(){
+  const seed = Math.max(1, (+$('seed').value) | 0), r = rng(seed), alpha = alphaVal();
+  const tw = [], ta = [];
+  for (let j = 0; j < k; j++){ const x = gauss(r), y = gauss(r), m = Math.hypot(x, y); tw.push([x/m, y/m]); ta.push(gauss(r)); }
+  const X0 = new Float64Array(N), X1 = new Float64Array(N), Y = new Float64Array(N);
+  for (let s = 0; s < N; s++){ const x = gauss(r), y = gauss(r); X0[s]=x; X1[s]=y; let f=0; for (let j=0;j<k;j++) f += ta[j]*Math.max(0, tw[j][0]*x + tw[j][1]*y); Y[s] = f/Math.sqrt(k); }
+  // held-out test set: fresh inputs from the same distribution, never trained on
+  const rt = rng(seed*7919 + 1), Z0 = new Float64Array(NT), Z1 = new Float64Array(NT), ZY = new Float64Array(NT);
+  for (let s = 0; s < NT; s++){ const x = gauss(rt), y = gauss(rt); Z0[s]=x; Z1[s]=y; let f=0; for (let j=0;j<k;j++) f += ta[j]*Math.max(0, tw[j][0]*x + tw[j][1]*y); ZY[s] = f/Math.sqrt(k); }
+  const a = new Float64Array(n), w0 = new Float64Array(n), w1 = new Float64Array(n);
+  // N(0, alpha) uses alpha as the variance; the readout starts exactly at zero.
+  for (let i = 0; i < n; i++){ w0[i]=Math.sqrt(alpha)*gauss(r); w1[i]=Math.sqrt(alpha)*gauss(r); }
+  const th0 = {a: a.slice(), w0: w0.slice(), w1: w1.slice()};
+  let nrm0 = 0; for (let i=0;i<n;i++) nrm0 += a[i]*a[i]+w0[i]*w0[i]+w1[i]*w1[i];
+  S = {alpha, seed, tw, ta, X0, X1, Y, Z0, Z1, ZY, a, w0, w1, th0, nrm0, step: 0, loss: [], res: new Float64Array(N), view: 0};
+  S.loss.push(computeLoss()); S.test = [[0, computeTest()]]; S.view = Math.max(6,targetView());
+  const teacher={a:ta,w0:tw.map(v=>v[0]),w1:tw.map(v=>v[1]),scale:1/Math.sqrt(k)};
+  S.zMax=Math.ceil(Math.max(.5,...surfaceMesh(teacher).boundary.map(p=>Math.abs(p[2])))*2.4)/2;
+}
+function computeTest(){
+  const {a,w0,w1,Z0,Z1,ZY} = S; let L = 0;
+  for (let s=0;s<NT;s++){ const x=Z0[s], y=Z1[s]; let f=0; for (let i=0;i<n;i++){ const z=w0[i]*x+w1[i]*y; if (z>0) f += a[i]*z; } f = f/n - ZY[s]; L += f*f; }
+  return L/NT;
+}
+function computeLoss(){
+  const {a,w0,w1,X0,X1,Y,res} = S; let L = 0;
+  for (let s=0;s<N;s++){ const x=X0[s], y=X1[s]; let f=0; for (let i=0;i<n;i++){ const z=w0[i]*x+w1[i]*y; if (z>0) f += a[i]*z; } f /= n; res[s]=f-Y[s]; L += res[s]*res[s]; }
+  return L/N;
+}
+function step(){
+  const {a,w0,w1,X0,X1,res} = S;
+  let sc=0; for (let i=0;i<n;i++) sc += a[i]*a[i]+w0[i]*w0[i]+w1[i]*w1[i]; sc/=n;
+  // The same norm-based step-size rule is used at every initialization scale.
+  const lr = ETA*n/Math.max(sc, 3);
+  const ga=new Float64Array(n), g0=new Float64Array(n), g1=new Float64Array(n);
+  for (let s=0;s<N;s++){ const x=X0[s], y=X1[s], c=2*res[s]/n/N; for (let i=0;i<n;i++){ const z=w0[i]*x+w1[i]*y; if (z>0){ ga[i]+=c*z; g0[i]+=c*a[i]*x; g1[i]+=c*a[i]*y; } } }
+  for (let i=0;i<n;i++){ a[i]-=lr*ga[i]; w0[i]-=lr*g0[i]; w1[i]-=lr*g1[i]; }
+  S.step++; const L = computeLoss(); S.loss.push(L); if (S.step % TEST_EVERY === 0 || S.step < 30) S.test.push([S.step, computeTest()]);
+  return L;
+}
+function movement(){ const {a,w0,w1,th0} = S; let d=0; for (let i=0;i<n;i++){ d += (a[i]-th0.a[i])**2+(w0[i]-th0.w0[i])**2+(w1[i]-th0.w1[i])**2; } return Math.sqrt(d/S.nrm0); }
+function neuronPoints(){ return Array.from({length:n},(_,i)=>[S.w0[i],S.w1[i],S.a[i]]); }
+function targetView(){return Math.max(1,...Array.from(S.w0,(_,i)=>Math.hypot(S.w0[i],S.w1[i])))*1.12;}
+
+// A bias-free ReLU network is linear in every angular activation sector.
+const DOMAIN=2,TAU=2*Math.PI;
+function prediction(x,y,net=S){let value=0;for(let i=0;i<net.a.length;i++)value+=net.a[i]*Math.max(0,net.w0[i]*x+net.w1[i]*y);return value*(net.scale??1/net.a.length);}
+function activeCount(x,y,net=S){let count=0;for(let i=0;i<net.a.length;i++)if(net.w0[i]*x+net.w1[i]*y>0)count++;return count;}
+function surfaceMesh(net=S){
+ const wrap=t=>((t%TAU)+TAU)%TAU,rays=[];
+ for(let i=0;i<net.a.length;i++)if(net.w0[i]!==0||net.w1[i]!==0){const t=Math.atan2(net.w1[i],net.w0[i])+Math.PI/2;rays.push(wrap(t),wrap(t+Math.PI));}
+ const unique=angles=>angles.sort((a,b)=>a-b).filter((a,i,all)=>!i||a-all[i-1]>1e-12);
+ const hinges=unique(rays),angles=unique(hinges.concat([Math.PI/4,3*Math.PI/4,5*Math.PI/4,7*Math.PI/4]));
+ const point=t=>{const x=Math.cos(t),y=Math.sin(t),r=DOMAIN/Math.max(Math.abs(x),Math.abs(y));return [r*x,r*y,prediction(r*x,r*y,net)];};
+ const boundary=angles.map(point),triangles=[];
+ for(let i=0;i<angles.length;i++){const j=(i+1)%angles.length,mid=(angles[i]+(j?angles[j]:angles[0]+TAU))/2;triangles.push({points:[[0,0,0],boundary[i],boundary[j]],parity:activeCount(Math.cos(mid),Math.sin(mid),net)%2});}
+ return {triangles,boundary,folds:hinges.map(point),regions:hinges.length||1};
+}
+
+// ---------- drawing ----------
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function setup(cv){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){ cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); } const c = cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,w,h); return {c,w,h}; }
+const LMIN = 1e-8, LMAX = 1;
+function drawLoss(){
+  const {c,w,h} = setup($('lossCv')); const L=46, R=10, T=10, B=30, pw=w-L-R, ph=h-T-B;
+  const xs = st => L + Math.log10(1+st)/Math.log10(1+MAXSTEP)*pw, ys = v => T + (Math.log10(LMAX) - Math.log10(Math.max(LMIN, Math.min(LMAX, v)))) / (Math.log10(LMAX)-Math.log10(LMIN)) * ph;
+  c.font = `11px ${css('--mono')}`; c.lineWidth = 1;
+  for (let e=0; e>=-8; e-=2){ const y=ys(10**e); c.strokeStyle=css('--grid'); c.beginPath(); c.moveTo(L,y); c.lineTo(L+pw,y); c.stroke(); c.fillStyle=css('--muted'); c.textAlign='right'; c.textBaseline='middle'; c.fillText(e===0?'1':`1e${e}`, L-6, y); }
+  c.textAlign='center'; c.textBaseline='top';
+  for (const st of [0,10,100,1000]){ const x=xs(st); c.strokeStyle=css('--grid'); c.beginPath(); c.moveTo(x,T); c.lineTo(x,T+ph); c.stroke(); c.fillStyle=css('--muted'); c.fillText(st.toLocaleString('en-US'), x, T+ph+6); }
+  c.fillText('gradient steps (log scale)', L+pw/2, T+ph+18 > h-12 ? h-12 : T+ph+18);
+  const line = (arr, col, lw) => { c.strokeStyle=col; c.lineWidth=lw; c.beginPath(); const stride=Math.max(1, Math.floor(arr.length/600)); for (let i=0;i<arr.length;i+=stride){ const x=xs(i), y=ys(arr[i]); i? c.lineTo(x,y) : c.moveTo(x,y); } const li=arr.length-1; c.lineTo(xs(li), ys(arr[li])); c.stroke(); };
+  c.textBaseline='bottom'; c.textAlign='left';
+  const tline = (arr, col, lw) => { if (!arr || arr.length < 2) return; c.strokeStyle=col; c.lineWidth=lw; c.setLineDash([5,4]); c.beginPath(); arr.forEach(([st,v],i) => { const x=xs(st), y=ys(v); i? c.lineTo(x,y) : c.moveTo(x,y); }); c.stroke(); c.setLineDash([]); };
+  past.filter(p => !S || p.alpha !== S.alpha).forEach(p => tline(p.test, css('--ghost'), 1.3));
+  if (S) tline(S.test, css('--accent'), 1.8);
+  past.filter(p => !S || p.alpha !== S.alpha).forEach(p => { line(p.loss, css('--ghost'), 1.4); const li=Math.min(p.loss.length-1, MAXSTEP); c.fillStyle=css('--ghost'); c.fillText(`α=${fmtA(p.alpha)}`, Math.min(xs(li)+4, L+pw-48), ys(p.loss[li])-3); });
+  if (S){ line(S.loss, css('--accent'), 2.2); const li=S.loss.length-1; c.fillStyle=css('--accent'); c.beginPath(); c.arc(xs(li), ys(S.loss[li]), 3.2, 0, 7); c.fill(); c.font=`600 11px ${css('--mono')}`; c.fillText(`α=${fmtA(S.alpha)}`, Math.min(xs(li)+6, L+pw-52), ys(S.loss[li])-5); }
+}
+function drawNeurons(){
+  const {c,w,h}=setup($('neuCv')),cx=w/2,cy=h/2,rad=Math.min(w,h)/2-30;
+  // Keep a run's range from contracting as its parameters move.
+  S.view=Math.max(S.view,targetView());
+  const scale=rad/S.view,P=(x,y)=>[cx+x*scale,cy-y*scale];
+  c.strokeStyle=css('--grid');c.lineWidth=1;c.beginPath();c.moveTo(cx-rad,cy);c.lineTo(cx+rad,cy);c.moveTo(cx,cy-rad);c.lineTo(cx,cy+rad);c.stroke();
+  c.font=`11px ${css('--mono')}`;c.fillStyle=css('--muted');c.textAlign='center';c.textBaseline='top';
+  for(const v of [-S.view,0,S.view]){c.fillText(short(v),P(v,0)[0],cy+6);if(v){c.textAlign='right';c.textBaseline='middle';c.fillText(short(v),cx-6,P(0,v)[1]);c.textAlign='center';c.textBaseline='top';}}
+  c.fillText('w₁',w-13,cy-18);c.fillText('w₂',cx+16,12);
+  c.setLineDash([5,5]);c.lineWidth=1.3;c.strokeStyle=css('--muted');
+  S.tw.forEach(d=>{c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+d[0]*rad,cy-d[1]*rad);c.stroke();});c.setLineDash([]);
+  const limit=Math.max(...Array.from(S.a,Math.abs)),range=Math.max(limit,1e-12),ink=css('--fg');
+  $('aMax').textContent=short(limit);
+  const pts=neuronPoints().sort((a,b)=>Math.abs(a[2])-Math.abs(b[2]));
+  for(const point of pts){
+    const [x,y]=P(point[0],point[1]),dx=x-cx,dy=y-cy,len=Math.hypot(dx,dy),opacity=.08+.92*Math.min(1,Math.abs(point[2])/range);
+    if(len<.2)continue;
+    c.strokeStyle=ink;c.fillStyle=ink;c.lineWidth=.8;c.globalAlpha=opacity;c.beginPath();c.moveTo(cx,cy);c.lineTo(x,y);c.stroke();
+    if(point[2]===0)continue;
+    c.beginPath();c.arc(x,y,2.7,0,2*Math.PI);
+    if(point[2]>0)c.fill();
+    else {c.globalAlpha=1;c.fillStyle=css('--panel');c.fill();c.globalAlpha=opacity;c.lineWidth=1.2;c.stroke();}
+  }
+  c.globalAlpha=1;
+}
+
+function initSurfaceRenderer(){
+  const canvas=$('surfaceCv'),gl=canvas.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true});
+  if(!gl)return {ctx:canvas.getContext('2d')};
+  const shader=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;};
+  const vs=shader(gl.VERTEX_SHADER,'attribute vec3 position;attribute vec4 color;varying vec4 shade;uniform float pointSize;void main(){gl_Position=vec4(position,1.0);gl_PointSize=pointSize;shade=color;}');
+  const fs=shader(gl.FRAGMENT_SHADER,'precision mediump float;varying vec4 shade;uniform float roundPoint;void main(){if(roundPoint>0.5&&distance(gl_PointCoord,vec2(0.5))>0.5)discard;gl_FragColor=shade;}');
+  const program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  const position=gl.getAttribLocation(program,'position'),color=gl.getAttribLocation(program,'color');
+  gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(color);gl.vertexAttribPointer(color,4,gl.FLOAT,false,28,12);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  return {gl,buffer,program,pointSize:gl.getUniformLocation(program,'pointSize'),roundPoint:gl.getUniformLocation(program,'roundPoint')};
+}
+
+function drawSurface(){
+  const cv=$('surfaceCv'),w=cv.clientWidth,h=cv.clientHeight,dpr=window.devicePixelRatio||1;
+  if(!w||!h)return;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  if(!surfaceRenderer)surfaceRenderer=initSurfaceRenderer();
+  if(S.meshStep!==S.step){S.mesh=surfaceMesh();S.meshStep=S.step;}
+  const mesh=S.mesh,{c:labels}=setup($('surfaceLabels')),D=DOMAIN,Z=S.zMax,scale=Math.min(w/7.1,h/7),cy=Math.cos(camera.yaw),sy=Math.sin(camera.yaw),cp=Math.cos(camera.pitch),sp=Math.sin(camera.pitch);
+  const project=p=>{const x=cy*p[0]-sy*p[1],y=sy*p[0]+cy*p[1],z=p[2]*1.65/Z;return [2*scale*x/w,2*scale*(-sp*y+cp*z)/h,-(cp*y+sp*z)/8];};
+  const screen=p=>{const q=project(p);return [w*(q[0]+1)/2,h*(1-q[1])/2,q[2]];};
+  const faces=[],folds=[],grid=[],dots=[];
+  const vertex=(arr,p,col)=>arr.push(...project(p),...col),segment=(arr,p,q,col)=>{vertex(arr,p,col);vertex(arr,q,col);};
+  const even=[55/255,123/255,209/255,1],odd=[233/255,101/255,83/255,1],wire=[.35,.39,.45,.32];
+  for(const t of [-2,-1,0,1,2]){segment(grid,[t,-D,-Z],[t,D,-Z],wire);segment(grid,[-D,t,-Z],[D,t,-Z],wire);}
+  for(const x of [-D,D])for(const y of [-D,D])segment(grid,[x,y,-Z],[x,y,Z],wire);
+  const frontX=Math.sign(sy||1)*D,frontY=Math.sign(cy||1)*D;
+  const zCorner=[[-D,-D],[-D,D],[D,-D],[D,D]].sort((a,b)=>project([...a,0])[0]-project([...b,0])[0])[0];
+  segment(grid,[-D,frontY,-Z],[D,frontY,-Z],[.2,.23,.28,.7]);segment(grid,[frontX,-D,-Z],[frontX,D,-Z],[.2,.23,.28,.7]);segment(grid,[...zCorner,-Z],[...zCorner,Z],[.2,.23,.28,.7]);
+  for(const triangle of mesh.triangles)for(const p of triangle.points)vertex(faces,p,triangle.parity?odd:even);
+  for(const p of mesh.folds)segment(folds,[0,0,0],p,[.08,.1,.15,.18]);
+  mesh.boundary.forEach((p,i)=>segment(folds,p,mesh.boundary[(i+1)%mesh.boundary.length],[.08,.1,.15,.55]));
+  if($('showTargets').checked)for(let j=0;j<N;j++)if(Math.abs(S.X0[j])<=D&&Math.abs(S.X1[j])<=D)vertex(dots,[S.X0[j],S.X1[j],S.Y[j]],[.08,.09,.12,1]);
+  const {gl}=surfaceRenderer;
+  if(gl){
+    gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(surfaceRenderer.program);
+    const draw=(arr,mode,size=1)=>{gl.uniform1f(surfaceRenderer.pointSize,size*dpr);gl.uniform1f(surfaceRenderer.roundPoint,mode===gl.POINTS?1:0);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.DYNAMIC_DRAW);gl.drawArrays(mode,0,arr.length/7);};
+    draw(grid,gl.LINES);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);draw(faces,gl.TRIANGLES);gl.disable(gl.POLYGON_OFFSET_FILL);draw(folds,gl.LINES);draw(dots,gl.POINTS,5.5);
+  }else{
+    // Retain a rotatable surface on browsers where WebGL is unavailable.
+    const ctx=surfaceRenderer.ctx;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+    const lineList=arr=>{for(let i=0;i<arr.length;i+=14){ctx.strokeStyle=`rgba(${arr[i+3]*255},${arr[i+4]*255},${arr[i+5]*255},${arr[i+6]})`;ctx.beginPath();ctx.moveTo(w*(arr[i]+1)/2,h*(1-arr[i+1])/2);ctx.lineTo(w*(arr[i+7]+1)/2,h*(1-arr[i+8])/2);ctx.stroke();}};
+    lineList(grid);
+    mesh.triangles.map(t=>({...t,depth:t.points.reduce((v,p)=>v+project(p)[2],0)})).sort((a,b)=>b.depth-a.depth).forEach(t=>{ctx.fillStyle=t.parity?'#e96553':'#377bd1';ctx.beginPath();t.points.forEach((p,i)=>{const q=screen(p);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});ctx.closePath();ctx.fill();});
+    lineList(folds);ctx.fillStyle='#20232b';for(let i=0;i<dots.length;i+=7){ctx.beginPath();ctx.arc(w*(dots[i]+1)/2,h*(1-dots[i+1])/2,2.7,0,7);ctx.fill();}
+  }
+  labels.font=`11px ${css('--mono')}`;labels.fillStyle=css('--muted');labels.textAlign='center';labels.textBaseline='middle';
+  const text=(s,p,dx=0,dy=0)=>{const q=screen(p);labels.fillText(s,q[0]+dx,q[1]+dy);};
+  for(const t of [-D,0,D]){text(String(t),[t,frontY,-Z],0,12);if(t!==frontY)text(String(t),[frontX,t,-Z],0,12);}
+  text('x₁',[0,frontY,-Z],0,29);text('x₂',[frontX,0,-Z],0,29);
+  for(const z of [-Z,0,Z])text(short(z),[...zCorner,z],-15,0);
+  text('f̂(x)',[...zCorner,Z],0,-18);
+  $('regions').textContent=mesh.regions;
+}
+function stats(){ $('sStep').textContent=S.step.toLocaleString('en-US');$('sLoss').textContent=S.loss.at(-1).toExponential(2);$('sTest').textContent=S.test.at(-1)[1].toExponential(2);$('sMove').textContent=movement().toFixed(3); }
+function draw(){ drawLoss();drawNeurons();drawSurface();stats(); }
+
+
+// ---------- control ----------
+function frame(){
+  if (!running) return;
+  const spf = reduceMotion ? 40 : Math.min(STEPS_PER_FRAME, Math.max(1, Math.floor(S.step/40)));
+  for (let q=0; q<spf && S.step<MAXSTEP; q++){ const L=step(); if (!isFinite(L)){ stop(); break; } }
+  draw();
+  if (S.step >= MAXSTEP){ stop(); $('run').textContent='Done'; return; }
+  raf=requestAnimationFrame(frame);
+}
+function start(){ if (S.step >= MAXSTEP) return; cancelAnimationFrame(raf); running = true; $('run').textContent='Pause'; raf=requestAnimationFrame(frame); }
+function stop(){ running = false; cancelAnimationFrame(raf); $('run').textContent = S && S.step >= MAXSTEP ? 'Done' : (S && S.step ? 'Resume' : 'Start'); }
+function snapshot(){return {alpha:S.alpha,loss:S.loss,test:S.test};}
+function archive(){ if (S && S.step > 20){ past = past.filter(p => p.alpha !== S.alpha); past.push(snapshot()); if (past.length > 4) past.shift(); } }
+function restart(autoplay){ const was = running; stop(); archive(); init(); $('run').textContent='Start'; draw(); if (autoplay || was) start(); }
+
+$('alpha').addEventListener('input', () => { $('alphaOut').textContent = fmtA(alphaVal()); });
+$('alpha').addEventListener('change', () => restart(false));
+root.querySelectorAll('.preset').forEach(b => b.addEventListener('click', () => { $('alpha').value = b.dataset.a; $('alphaOut').textContent = fmtA(alphaVal()); restart(true); }));
+$('run').addEventListener('click', () => { if (S.step >= MAXSTEP) return restart(true); running ? stop() : start(); });
+$('reset').addEventListener('click', () => { stop(); init(); $('run').textContent='Start'; draw(); });
+$('clear').addEventListener('click', () => { past = []; draw(); });
+$('seed').addEventListener('change', () => { stop(); past=[]; init(); draw(); });
+window.addEventListener('resize', () => S && draw());
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => S && draw());
+
+const surface=$('surfaceCv');let drag=null;
+surface.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];surface.setPointerCapture(e.pointerId);surface.classList.add('dragging');});
+surface.addEventListener('pointermove',e=>{if(!drag)return;camera.yaw+=(e.clientX-drag[0])*.008;camera.pitch=Math.max(.18,Math.min(1.35,camera.pitch+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];drawSurface();});
+const release=()=>{drag=null;surface.classList.remove('dragging');};surface.addEventListener('pointerup',release);surface.addEventListener('pointercancel',release);
+surface.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return;e.preventDefault();if(e.key==='Home'){camera.yaw=-.7;camera.pitch=.65;}else{camera.yaw+=(e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0);camera.pitch=Math.max(.18,Math.min(1.35,camera.pitch+(e.key==='ArrowDown'?.08:e.key==='ArrowUp'?-.08:0)));}drawSurface();});
+$('resetView').addEventListener('click',()=>{camera.yaw=-.7;camera.pitch=.65;drawSurface();});
+$('showTargets').addEventListener('change',drawSurface);
+
+// Opening state: the rich run is drawn at once; a lazy reference run is computed in small chunks
+// once the figure scrolls into view, then the rich run plays on top of it.
+$('alpha').value = -3; $('alphaOut').textContent = fmtA(alphaVal()); init(); draw();
+let booted = false;
+function boot(){
+  if (booted) return; booted = true;
+  const note = $('status'); if (note) note.textContent = 'Computing the lazy reference run…';
+  root.querySelectorAll('button,input').forEach(el=>el.disabled=true);
+  $('alpha').value = 2; init();
+  const chunk = () => {
+    for (let q = 0; q < 120 && S.step < MAXSTEP; q++) step();
+    if (S.step < MAXSTEP) return setTimeout(chunk, 0);
+    past.push(snapshot());
+    $('alpha').value = -3; $('alphaOut').textContent = fmtA(alphaVal()); init(); draw();
+    if (note) note.textContent = '';
+    root.querySelectorAll('button,input').forEach(el=>el.disabled=false);
+    if (!reduceMotion) start();
+  };
+  chunk();
+}
+if ('IntersectionObserver' in window){
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)){ io.disconnect(); boot(); } }, {rootMargin: '200px'});
+  io.observe(root);
+} else boot();
+}
+
+document.querySelectorAll('.sim.relu').forEach(mountSim);
+
+</script>
+<script>
+/* Section 2: one shared initialization scale, w(0) = alpha, a(0) = 0. */
+(function(){
+'use strict';
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const color=i=>css(i===1?'--coord2':'--accent');
+const fmt=x=>Math.abs(x)<1e-3&&x!==0?x.toExponential(1):Math.abs(x)>=1000?x.toExponential(1):Number(x.toPrecision(3)).toString();
+let alpha=.03;
+// The smallest selectable alpha (.001) reaches half its target at t ≈ 7.6.
+const scalarTimeMax=9;
+let generalAngle=Math.atan(.5)*180/Math.PI;
+const figures=[];
+
+// Exact solution for beta(0)=0; the denominator avoids cancellation as alpha -> 0.
+function beta(t,a,S=1,x=1){
+  if(t<=0||S===0)return 0;
+  const d=a*a,r=Math.hypot(d,2*S),c=2*S/(r+d),q=c*c,E=Math.exp(-x*r*t),oneMinusQ=2*d/(r+d);
+  return d*c*(-Math.expm1(-x*r*t))*(1+q*E)/(oneMinusQ*(1-q*E*E)+4*q*E);
+}
+function weights(B,alpha){const W=Math.sqrt((Math.hypot(alpha*alpha,2*B)+alpha*alpha)/2);return [W,B/W];}
+function fractionTime(a,S,f=.5){
+  if(S===0)return 0;
+  let lo=0,hi=1/Math.hypot(a*a,2*S);
+  while(beta(hi,a,S)/S<f)hi*=2;
+  for(let j=0;j<60;j++){const m=(lo+hi)/2;if(beta(m,a,S)/S<f)lo=m;else hi=m;}
+  return (lo+hi)/2;
+}
+function niceMax(t){const s=10**Math.floor(Math.log10(t));return Math.ceil(t/s)*s;}
+function ticks(lo,hi,n=4){return Array.from({length:n+1},(_,i)=>+(lo+(hi-lo)*i/n).toPrecision(3));}
+function setup(cv){
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  if(w<1||h<1)return null;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return {ctx,w,h};
+}
+function frame(C,x0,x1,y0,y1,equal=false){
+  const m={l:55,r:16,t:18,b:45};let W=C.w-m.l-m.r,H=C.h-m.t-m.b;
+  if(equal){const s=Math.min(W/(x1-x0),H/(y1-y0)),w=s*(x1-x0),h=s*(y1-y0);m.l+=(W-w)/2;m.t+=(H-h)/2;W=w;H=h;}
+  return {m,W,H,x0,x1,y0,y1,X:x=>m.l+(x-x0)/(x1-x0)*W,Y:y=>m.t+(y1-y)/(y1-y0)*H};
+}
+function label(ctx,text,x,y,c=css('--muted'),align='left',size=13){ctx.font=`${size}px "Public Sans",system-ui,sans-serif`;ctx.fillStyle=c;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(text,x,y);}
+function axes(ctx,F,xl,yl,xt=ticks(F.x0,F.x1),yt=ticks(F.y0,F.y1),yf=fmt){
+  ctx.strokeStyle=css('--line');ctx.lineWidth=1;ctx.strokeRect(F.m.l,F.m.t,F.W,F.H);
+  xt.forEach(x=>label(ctx,fmt(x),F.X(x),F.m.t+F.H+15,undefined,'center',12));
+  yt.forEach(y=>label(ctx,yf(y),F.m.l-7,F.Y(y),undefined,'right',12));
+  label(ctx,xl,F.m.l+F.W/2,F.m.t+F.H+36,undefined,'center');
+  ctx.save();ctx.translate(14,F.m.t+F.H/2);ctx.rotate(-Math.PI/2);label(ctx,yl,0,0,undefined,'center');ctx.restore();
+}
+function clip(ctx,F){ctx.save();ctx.beginPath();ctx.rect(F.m.l,F.m.t,F.W,F.H);ctx.clip();}
+function path(ctx,F,pts,c,lw=2,dash=[]){ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.setLineDash(dash);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(F.X(p[0]),F.Y(p[1])):ctx.moveTo(F.X(p[0]),F.Y(p[1])));ctx.stroke();ctx.setLineDash([]);}
+function dot(ctx,F,p,c,r=4.5,open=false){ctx.beginPath();ctx.arc(F.X(p[0]),F.Y(p[1]),r,0,2*Math.PI);ctx.fillStyle=open?css('--panel'):c;ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=1.7;ctx.stroke();}
+function line(ctx,F,p,q,c,lw=1,dash=[]){path(ctx,F,[p,q],c,lw,dash);}
+function grid(ctx,F,ys){ys.forEach(y=>line(ctx,F,[F.x0,y],[F.x1,y],css('--grid')));}
+function zeroAxes(ctx,F){if(F.x0<=0&&F.x1>=0)line(ctx,F,[0,F.y0],[0,F.y1],css('--ghost'),1,[2,4]);if(F.y0<=0&&F.y1>=0)line(ctx,F,[F.x0,0],[F.x1,0],css('--ghost'),1,[2,4]);}
+function points(n,f){return Array.from({length:n+1},(_,i)=>f(i/n));}
+// The palettes and logarithmic loss shading match the supplied DLN notebook.
+const viridis=[[68,1,84],[72,40,120],[62,73,137],[49,104,142],[38,130,142],[31,158,137],[53,183,121],[110,206,88],[181,222,43],[253,231,37]];
+const predictorBlues=[[247,251,255],[222,235,247],[158,202,225],[66,146,198],[8,81,156],[8,48,107]];
+const heatCache=new WeakMap();
+function lossBackground(cv,ctx,F,key,loss,palette,scale=null,maxValue=null){
+  let cached=heatCache.get(cv);
+  if(!cached||cached.key!==key){
+    const res=520,canvas=document.createElement('canvas');canvas.width=canvas.height=res;
+    const c=canvas.getContext('2d'),img=c.createImageData(res,res),values=new Float64Array(res*res);let max=0;
+    for(let j=0;j<res;j++)for(let i=0;i<res;i++){
+      const value=loss(F.x0+(F.x1-F.x0)*i/(res-1),F.y1-(F.y1-F.y0)*j/(res-1));
+      values[j*res+i]=value;max=Math.max(max,value);
+    }
+    max=maxValue||max;const k=scale||Math.max(1e-6,max/120),denom=Math.log1p(max/k);
+    for(let i=0;i<values.length;i++){
+      const z=Math.min(1,Math.log1p(values[i]/k)/denom)*(palette.length-1),idx=Math.min(palette.length-2,Math.floor(z)),f=z-idx;
+      for(let j=0;j<3;j++)img.data[4*i+j]=Math.round(palette[idx][j]*(1-f)+palette[idx+1][j]*f);
+      img.data[4*i+3]=255;
+    }
+    c.putImageData(img,0,0);cached={key,canvas};heatCache.set(cv,cached);
+  }
+  ctx.drawImage(cached.canvas,F.m.l,F.m.t,F.W,F.H);
+}
+function outlinedPath(ctx,F,pts,col,width=2.6,dash=[]){path(ctx,F,pts,'#ffffffd9',width+2.7,dash);path(ctx,F,pts,col,width,dash);}
+function paramBounds(a,S){
+  return [-.35,4.5,-.35,4.5];
+}
+function parameter(cv,S,t,a,col,geometry=false){
+  const C=setup(cv);if(!C)return;const {ctx}=C,F=frame(C,...paramBounds(a,S),true);
+  lossBackground(cv,ctx,F,'parameter-'+S,(x,y)=>.5*(x*y-S)**2,viridis,.01,.5*(4.5*4.5+1)**2);
+  clip(ctx,F);
+  const hyperbola=(product,c,lw,dash=[])=>{
+    for(const sign of [-1,1]){
+      const l=sign>0?Math.max(.0001,F.x0):F.x0,h=sign>0?F.x1:Math.min(-.0001,F.x1);
+      if(h<=l)continue;
+      path(ctx,F,points(700,u=>{const w=l+(h-l)*u;return [w,product/w];}),c,lw,dash);
+    }
+  };
+  [.02,.15,.6,2,8,32].forEach(l=>[S-Math.sqrt(2*l),S+Math.sqrt(2*l)].forEach(p=>hyperbola(p,'#ffffff40',.8)));
+  line(ctx,F,[0,F.y0],[0,F.y1],'#ffffff40');line(ctx,F,[F.x0,0],[F.x1,0],'#ffffff40');
+  hyperbola(S,'#341444',4,[4,4]);hyperbola(S,'#ffffffee',2,[4,4]);
+  if(geometry){line(ctx,F,[0,0],[4.5,4.5],'#ffffff99',1.6,[2,5]);line(ctx,F,[0,0],[.35,-.35],'#ffffff99',1.6,[2,5]);}
+  const conserved=points(220,u=>{const b=F.y0+(F.y1-F.y0)*u;return [Math.hypot(a,b),b];});
+  path(ctx,F,conserved,'#3c174580',4,[5,4]);path(ctx,F,conserved,'#f39a78',2,[5,4]);
+  if(!geometry)outlinedPath(ctx,F,points(240,u=>weights(beta(t*u,a,S),a)),col,2.7);
+  ctx.restore();
+  const tickValues=C.w<350?[0,2,4]:[0,1,2,3,4];
+  axes(ctx,F,'w','a',tickValues,tickValues);
+  const endpoint=weights(geometry?S:beta(t,a,S),a);
+  dot(ctx,F,[a,0],'#ffffff',6);dot(ctx,F,[a,0],col,4.5,true);
+  dot(ctx,F,endpoint,'#ffffff',6.5);dot(ctx,F,endpoint,geometry?css('--pos'):col,4.5);
+  dot(ctx,F,[0,0],'#202535',3.5,true);
+  if(geometry){label(ctx,'saddle',F.X(0)+7,F.Y(0)+17,'#ffffff','left',12);label(ctx,'wa = 1 · minima',F.X(.42),F.Y(3.6),'#ffffff');}
+}
+function timeplot(cv,S,t,T,a,col,{scalar=false,xTicks=null}={}){
+  const C=setup(cv);if(!C)return;const {ctx}=C,F=frame(C,0,T,0,1.08);
+  grid(ctx,F,[.25,.5,.75,1]);clip(ctx,F);
+  line(ctx,F,[0,S],[T,S],css('--muted'),1.1,[3,4]);
+  if(scalar)path(ctx,F,points(240,u=>[u*T,S*(-Math.expm1(-a*a*u*T))]),css('--ghost'),1.8,[6,4]);
+  ctx.globalAlpha=.2;path(ctx,F,points(300,u=>[u*T,beta(u*T,a,S)]),col,2);ctx.globalAlpha=1;
+  path(ctx,F,points(300,u=>[u*t,beta(u*t,a,S)]),col,2.8);ctx.restore();
+  dot(ctx,F,[t,beta(t,a,S)],col,4.5);axes(ctx,F,'time t','β(t)',xTicks||ticks(0,T,C.w<300?2:4),[0,.5,1]);
+  label(ctx,'β⋆ = '+S,F.X(T)-6,F.Y(S)-12,undefined,'right',12);
+}
+function predictor(cv,t,T,a){
+  const C=setup(cv);if(!C)return;const {ctx}=C,F=frame(C,-.12,1.2,-.12,.78,true),target=[1,.5];
+  lossBackground(cv,ctx,F,'isotropic',(x,y)=>.5*((x-1)**2+(y-.5)**2),predictorBlues);
+  clip(ctx,F);
+  [.08,.16,.3,.5,.75,1,1.25].forEach(r=>path(ctx,F,points(220,u=>[1+r*Math.cos(2*Math.PI*u),.5+r*Math.sin(2*Math.PI*u)]),'#ffffff70',1));
+  line(ctx,F,[0,F.y0],[0,F.y1],'#ffffff45');line(ctx,F,[F.x0,0],[F.x1,0],'#ffffff45');
+  outlinedPath(ctx,F,[[0,0],target],'#555b68',1.7,[6,4]);
+  ctx.globalAlpha=.2;path(ctx,F,points(350,u=>[beta(u*T,a,1),beta(u*T,a,.5)]),color(0),2);ctx.globalAlpha=1;
+  outlinedPath(ctx,F,points(350,u=>[beta(u*t,a,1),beta(u*t,a,.5)]),color(0),2.8);ctx.restore();
+  dot(ctx,F,[0,0],color(0),4.5,true);dot(ctx,F,[beta(t,a,1),beta(t,a,.5)],color(0),5);
+  dot(ctx,F,target,css('--pos'),5,true);label(ctx,'β⋆',F.X(1)+10,F.Y(.5)-10,css('--pos'));
+  axes(ctx,F,'β₁','β₂',[0,.5,1],[0,.25,.5]);
+}
+
+// Hyperbolic entropy: q''(b)=1/sqrt(alpha^4+4b^2).
+function potential(B,a){const d=a*a;return B.reduce((s,b)=>s+.5*b*Math.asinh(2*b/d)-b*b/(Math.hypot(d,2*b)+d),0);}
+const mobility=(B,a)=>B.map(b=>Math.hypot(a*a,2*b));
+function generalRun(a,angle=Math.atan(.5)*180/Math.PI){
+  const d=a*a,theta=angle*Math.PI/180,v=[Math.cos(theta),Math.sin(theta)],c=v[0];
+  const orbit=nu=>v.map(w=>d/2*Math.sinh(2*nu*w));
+  const residual=nu=>{const B=orbit(nu);return c-v[0]*B[0]-v[1]*B[1];};
+  let lo=0,hi=1;while(residual(hi)>0)hi*=2;
+  for(let i=0;i<80;i++){const m=(lo+hi)/2;residual(m)>0?lo=m:hi=m;}
+  const nuEnd=(lo+hi)/2,end=orbit(nuEnd),T=niceMax((Math.log1p(1/d)+14)/(2*d+1.5)),N=1000;
+  const data=[[0,0]],spec=[2*d],nus=[0];let nu=0;const dt=T/(N*4),rhs=z=>2*residual(z);
+  for(let i=1;i<=N*4;i++){
+    const k1=rhs(nu),k2=rhs(nu+dt*k1/2),k3=rhs(nu+dt*k2/2),k4=rhs(nu+dt*k3);
+    nu=Math.min(nuEnd,nu+dt*(k1+2*k2+2*k3+k4)/6);
+    if(i%4===0){const B=orbit(nu),P=mobility(B,a);data.push(B);nus.push(nu);spec.push(2*(v[0]*v[0]*P[0]+v[1]*v[1]*P[1]));}
+  }
+  const endpointLevel=potential(end,a);
+  const contours=[.16,.36,.64,1,1.44,1.96].map(factor=>{
+    const level=endpointLevel*factor;
+    const curve=points(260,u=>{
+      const angle=2*Math.PI*u,dir=[Math.cos(angle),Math.sin(angle)];let l=0,h=2;
+      while(potential(dir.map(x=>x*h),a)<level)h*=2;
+      for(let j=0;j<42;j++){const m=(l+h)/2;potential(dir.map(x=>x*m),a)<level?l=m:h=m;}
+      return dir.map(x=>x*(l+h)/2);
+    });
+    return {factor,level,curve};
+  });
+  const ball=contours.find(c=>c.factor===1).curve;
+  const frozenEnd=v.map(w=>c*w),frozenAt=t=>frozenEnd.map(b=>b*(-Math.expm1(-2*d*t)));
+  return {T,N,data,nus,orbit,spec,end,ball,contours,v,c,d,nuEnd,frozenEnd,frozenAt};
+}
+function generalAt(run,p){const j=p*run.N,i=Math.min(run.N-1,Math.floor(j)),z=run.nus[i]+(run.nus[i+1]-run.nus[i])*(j-i);return run.orbit(z);}
+function arrow(ctx,F,p,d,col){
+  const n=Math.hypot(...d);if(n<1e-12)return;
+  const x=F.X(p[0]),y=F.Y(p[1]),dx=d[0]/n,dy=-d[1]/n,l=32;
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+l*dx,y+l*dy);ctx.stroke();
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x+l*dx,y+l*dy);ctx.lineTo(x+(l-7)*dx+4*dy,y+(l-7)*dy-4*dx);ctx.lineTo(x+(l-7)*dx-4*dy,y+(l-7)*dy+4*dx);ctx.closePath();ctx.fill();
+}
+function generalPredictor(cv,run,p,a){
+  const C=setup(cv);if(!C)return;const {ctx}=C,F=frame(C,-.2,1.3,-.2,1.05,true),B=generalAt(run,p),P=mobility(B,a);
+  lossBackground(cv,ctx,F,'general-'+run.v.join(','),(x,y)=>(run.v[0]*x+run.v[1]*y-run.c)**2,predictorBlues);
+  clip(ctx,F);
+  const iso=(c,col,lw)=>line(ctx,F,[-2,(c+2*run.v[0])/run.v[1]],[2,(c-2*run.v[0])/run.v[1]],col,lw);
+  [-.8,-.5,-.3,-.15,-.05,.05,.15,.3,.5,.8].forEach(o=>iso(run.c+o,'#ffffff70',1));
+  run.contours.forEach(({factor,curve})=>{
+    const width=factor===1?2.5:1.35,dash=factor===1?[6,3]:[4,3];
+    path(ctx,F,curve,'#ffffffa6',width+1.6,dash);
+    path(ctx,F,curve,'#473b60',width,dash);
+  });
+  iso(run.c,'#ffffff',4);iso(run.c,'#252936',1.8);
+  line(ctx,F,[0,0],run.frozenEnd,css('--ghost'),1.1,[2,4]);
+  const frozen=run.frozenAt(p*run.T);outlinedPath(ctx,F,[[0,0],frozen],'#6c727c',2,[6,4]);
+  ctx.globalAlpha=.2;path(ctx,F,run.data,color(0),2);ctx.globalAlpha=1;
+  const visible=run.data.slice(0,Math.floor(p*run.N)+1);visible.push(B);outlinedPath(ctx,F,visible,color(0),2.8);
+  const residual=run.c-run.v[0]*B[0]-run.v[1]*B[1];
+  if(residual>2e-4){arrow(ctx,F,B,run.v,'#202535');arrow(ctx,F,B,run.v.map((v,i)=>v*P[i]),color(0));}
+  ctx.restore();axes(ctx,F,'β₁','β₂',[0,.5,1],[0,.5,1]);
+  dot(ctx,F,[0,0],color(0),4,true);dot(ctx,F,frozen,css('--muted'),3.5,true);dot(ctx,F,[1,0],css('--pos'),5,true);dot(ctx,F,B,color(0),5);
+  ctx.fillStyle=css('--ghost');ctx.fillRect(F.X(run.frozenEnd[0])-5,F.Y(run.frozenEnd[1])-5,10,10);
+  label(ctx,'min ℓ₂',F.X(run.frozenEnd[0])-5,F.Y(run.frozenEnd[1])-16,'#202535','right',12);label(ctx,'sparse',F.X(1)-2,F.Y(0)-17,'#b03530','right',12);
+}
+function ellipse(cv,P,v){
+  const C=setup(cv);if(!C)return;const {ctx}=C,F=frame(C,-1.15,1.15,-1.15,1.15,true);
+  zeroAxes(ctx,F);const tr=P[0]+P[1];
+  path(ctx,F,points(220,u=>[.5*Math.cos(u*2*Math.PI),.5*Math.sin(u*2*Math.PI)]),css('--muted'),1.5,[5,4]);
+  path(ctx,F,points(220,u=>[P[0]/tr*Math.cos(u*2*Math.PI),P[1]/tr*Math.sin(u*2*Math.PI)]),color(0),2.8);
+  line(ctx,F,v.map(w=>-w),v,css('--ghost'),1.2,[2,4]);label(ctx,'v',F.X(v[0])+7,F.Y(v[1])-7);
+  label(ctx,'coordinate 1',F.X(1.08),F.Y(0)+18,undefined,'right',12);label(ctx,'coordinate 2',F.X(0),F.Y(1.02),undefined,'center',12);
+}
+function gainsplot(cv,run,p,a){
+  const C=setup(cv);if(!C)return;const {ctx}=C,series=run.data.map(B=>mobility(B,a));
+  const min=Math.floor(Math.log10(a*a))-.25,max=Math.ceil(Math.log10(Math.max(...series.flat())))+.25,F=frame(C,0,run.T,min,max);
+  const yt=[];for(let z=Math.ceil(min);z<max;z++)yt.push(z);
+  grid(ctx,F,yt);clip(ctx,F);
+  line(ctx,F,[0,Math.log10(a*a)],[run.T,Math.log10(a*a)],css('--muted'),1.5,[5,4]);
+  const current=mobility(generalAt(run,p),a);
+  [0,1].forEach(k=>{
+    ctx.globalAlpha=.2;path(ctx,F,series.map((P,i)=>[i/run.N*run.T,Math.log10(P[k])]),color(k),2);ctx.globalAlpha=1;
+    const pts=series.slice(0,Math.floor(p*run.N)+1).map((P,i)=>[i/run.N*run.T,Math.log10(P[k])]);
+    pts.push([p*run.T,Math.log10(current[k])]);path(ctx,F,pts,color(k),2.7);
+  });
+  ctx.restore();axes(ctx,F,'time t','diagonal gains Pᵢ',ticks(0,run.T,3),yt,z=>z===0?'1':'10'+({'-6':'⁻⁶','-5':'⁻⁵','-4':'⁻⁴','-3':'⁻³','-2':'⁻²','-1':'⁻¹','1':'¹','2':'²','3':'³','4':'⁴'}[z]||'^'+z));
+}
+
+function controls(root){
+  const fig={root,kind:root.dataset.kind,p:1,T:1,run:null,raf:0,$:id=>root.querySelector('[data-id="'+id+'"]')};
+  fig.rebuild=()=>{
+    cancelAnimationFrame(fig.raf);fig.raf=0;fig.p=1;
+    fig.T=fig.kind==='landscape'?scalarTimeMax:niceMax(fractionTime(alpha,fig.kind==='white'?.5:1,.995)*1.12);
+    if(fig.kind==='general'){fig.run=generalRun(alpha,generalAngle);fig.T=fig.run.T;fig.$('angle').value=generalAngle;fig.$('angle-out').textContent=generalAngle.toFixed(1)+'°';}
+    fig.$('init-alpha').value=Math.log10(alpha);fig.$('alpha-out').textContent=fmt(alpha);
+    root.querySelectorAll('[data-alpha]').forEach(b=>b.setAttribute('aria-pressed',String(Math.abs(+b.dataset.alpha-alpha)<1e-8)));
+    if(fig.$('play'))fig.$('play').textContent='Replay';fig.draw();
+  };
+  fig.draw=()=>{
+    if(fig.kind==='landscape'){
+      parameter(fig.$('pCv'),1,0,alpha,color(0),true);
+      timeplot(fig.$('bCv'),1,fig.T,fig.T,alpha,color(0),{xTicks:[0,3,6,scalarTimeMax]});
+      const w=weights(1,alpha);fig.$('start').textContent='('+fmt(alpha)+', 0)';fig.$('minimum').textContent='('+fmt(w[0])+', '+fmt(w[1])+')';
+      fig.$('beta-half').textContent=fmt(fractionTime(alpha,1));return;
+    }
+    const t=fig.p*fig.T;fig.$('scrub').value=fig.p;fig.$('time').textContent='t = '+fmt(t);fig.$('scrub').setAttribute('aria-valuetext','Time '+fmt(t)+' of '+fmt(fig.T));
+    if(fig.kind==='white'){
+      [1,.5].forEach((S,i)=>{
+        const B=beta(t,alpha,S),w=weights(B,alpha);parameter(fig.$('p'+i),S,t,alpha,color(i));timeplot(fig.$('b'+i),S,t,fig.T,alpha,color(i));
+        fig.$('w'+i).textContent='('+fmt(w[0])+', '+fmt(w[1])+')';fig.$('half'+i).textContent=fmt(fractionTime(alpha,S));fig.$('fraction'+i).textContent=(100*B/S).toFixed(1)+'%';
+      });
+      predictor(fig.$('qCv'),t,fig.T,alpha);fig.$('vector').textContent='('+fmt(beta(t,alpha,1))+', '+fmt(beta(t,alpha,.5))+')';
+      fig.$('story').textContent=alpha>=3?'Both coordinates learn nearly the same fraction at the same time.':alpha<=.1?'The larger target is learned first, bending the joint trajectory.':'The two learning times separate as α decreases.';
+    }else{
+      const B=generalAt(fig.run,fig.p),P=mobility(B,alpha),v=fig.run.v;generalPredictor(fig.$('aCv'),fig.run,fig.p,alpha);ellipse(fig.$('eCv'),P,v);gainsplot(fig.$('sCv'),fig.run,fig.p,alpha);
+      fig.$('endpoint').textContent='('+fmt(fig.run.end[0])+', '+fmt(fig.run.end[1])+')';fig.$('ratio').textContent=fmt(P[0]/P[1]);[0,1].forEach(i=>fig.$('growth'+i).textContent=fmt(P[i]/(alpha*alpha))+'×');
+      const pv=v.map((w,i)=>w*P[i]),cos=v.reduce((sum,w,i)=>sum+w*pv[i],0)/Math.hypot(...pv);
+      fig.$('deflection').textContent=(Math.acos(Math.min(1,Math.max(-1,cos)))*180/Math.PI).toFixed(1)+'°';
+    }
+  };
+  const play=()=>{
+    if(fig.raf){cancelAnimationFrame(fig.raf);fig.raf=0;fig.$('play').textContent='Continue';return;}
+    if(reduceMotion){fig.p=1;fig.draw();return;}
+    if(fig.p>=1)fig.p=0;const start=performance.now()-fig.p*7000;fig.$('play').textContent='Pause';
+    const tick=now=>{fig.p=Math.min(1,(now-start)/7000);fig.draw();if(fig.p<1)fig.raf=requestAnimationFrame(tick);else{fig.raf=0;fig.$('play').textContent='Replay';}};fig.raf=requestAnimationFrame(tick);
+  };
+  if(fig.$('play'))fig.$('play').addEventListener('click',play);
+  if(fig.$('scrub'))fig.$('scrub').addEventListener('input',e=>{cancelAnimationFrame(fig.raf);fig.raf=0;fig.p=+e.target.value;fig.$('play').textContent=fig.p===1?'Replay':'Continue';fig.draw();});
+  if(fig.$('angle'))fig.$('angle').addEventListener('input',e=>{generalAngle=+e.target.value;fig.rebuild();});
+  fig.$('init-alpha').addEventListener('input',e=>setAlpha(10**(+e.target.value)));
+  root.querySelectorAll('[data-alpha]').forEach(b=>b.addEventListener('click',()=>setAlpha(+b.dataset.alpha)));
+  new ResizeObserver(()=>fig.draw()).observe(root);
+  figures.push(fig);return fig;
+}
+function setAlpha(a){alpha=a;figures.forEach(fig=>fig.rebuild());}
+document.querySelectorAll('.dln[data-kind]').forEach(controls);setAlpha(alpha);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>figures.forEach(fig=>fig.draw()));
+document.fonts.ready.then(()=>figures.forEach(fig=>fig.draw()));
+})();
+
+</script>
+
+</body>
+</html>

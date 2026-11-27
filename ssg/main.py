@@ -13,6 +13,7 @@ from ssg.sequence_page import generate_sequence_page
 from ssg.sitemap import generate_sitemap
 from ssg.llms import generate_llms_txt
 from ssg.static import copy_static_files
+from ssg.drafts import build_drafts
 
 
 def main():
@@ -147,6 +148,7 @@ def main():
             generate_sequence_page(seq_key, seq_meta, seq_posts, output_dir)
 
     copy_static_files(output_dir)
+    build_drafts(output_dir)
 
     print(f"\n✓ Build complete! Generated {len(posts)} posts.")
     print(f"  Output in: {output_dir.absolute()}")
