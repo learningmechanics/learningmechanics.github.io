@@ -246,18 +246,20 @@ window.MathJax = { tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]
 </ol>
 </nav>
 <h2 id="motivation">Motivation: the same network can learn differently</h2>
-<p>In <a href="https://learningmechanics.pub/deep-linear-nets/">a previous post on this website</a>, we saw how deep linear networks' training dynamics depend greatly on how they are initialized. Here, we ask what happens at the end of training. <strong>Why can the same network, trained on the same data, learn different solutions?</strong> When many solutions fit the data perfectly, the way we train the network can influence which one it finds and how well it generalizes. This preference is called <em>implicit bias</em>. We’ll start with a simple experiment in which changing only the initialization scale shifts training between two regimes. In the <em>lazy regime</em>, the network largely uses the features it starts with. In the <em>rich regime</em>, it learns features adapted to the task. We’ll use a solvable linear model to connect these regimes to the solutions they select, then explore other ways to move between them.</p>
+<p>In <a href="https://learningmechanics.pub/deep-linear-nets/">a previous post on this website</a>, we saw that initialization can change how a neural network learns. Here, we ask what happens at the end of training. Even in practical neural networks, the same architecture trained on the same data can learn different solutions. Two runs can fit the training data perfectly yet disagree on unseen inputs. They can also learn the same input–output function using different internal representations.</p>
+<p>Which solutions a model favors is a central question in machine learning, known as <em>inductive bias</em>. Here, we focus on <em>implicit bias</em>, the preferences that come from how we train the model. When many solutions fit the training data perfectly, the way we train the network can influence which solution it finds and how well it generalizes.</p>
+<p>We’ll start with a two-layer nonlinear network where changing only the initialization scale shifts training between two regimes. In the <em>lazy regime</em>, the network largely uses the features it starts with. In the <em>rich regime</em>, it learns features adapted to the task. We’ll use a solvable linear model to see which solutions each regime favors, then look at how to measure feature learning in real networks and what else can shift training between the regimes.</p>
 <h2 id="sec-1">1. A simple experiment</h2>
 <p>To make this concrete, we adapt a teacher–student experiment from <a href="https://arxiv.org/abs/1812.07956">Chizat et al. (2018)</a>.</p>
 <p><strong>The teacher.</strong> The teacher's neurons give us ground-truth features to compare against. The target is a small ReLU network with fixed random weights. It has k = 3 neurons and a two-dimensional input, so every neuron can be drawn as a direction in the plane:</p>
-<div class="eq">\[f^*(x) = \frac{1}{\sqrt{k}} \sum_{j=1}^{k} a_j^* \, \mathrm{ReLU}(\langle w_j^*, x \rangle), \qquad x \in \mathbb{R}^2\]</div>
+<div class="eq">\[f^*(\mathbf x) = \frac{1}{\sqrt{k}} \sum_{j=1}^{k} a_j^* \, \mathrm{ReLU}(\langle \mathbf w_j^*, \mathbf x \rangle), \qquad \mathbf x \in \mathbb{R}^2\]</div>
 <p><strong>The student.</strong> A wider ReLU network, with n = 200 neurons, learns to imitate the teacher:</p>
-<div class="eq">\[\hat f(x) = \frac{1}{n} \sum_{i=1}^{n} a_i \, \mathrm{ReLU}(\langle w_i, x \rangle).\]</div>
+<div class="eq">\[\hat f(\mathbf x) = \frac{1}{n} \sum_{i=1}^{n} a_i \, \mathrm{ReLU}(\langle \mathbf w_i, \mathbf x \rangle).\]</div>
 <p>Writing W for the matrix with rows wᵢ, we initialize</p>
-<div class="eq">\[a(0)=\mathbf0,\qquad W_{ij}(0)\overset{\mathrm{iid}}{\sim}\mathcal N(0,\alpha),\qquad\alpha>0.\]</div>
+<div class="eq">\[\mathbf a(0)=\mathbf0,\qquad W_{ij}(0)\overset{\mathrm{iid}}{\sim}\mathcal N(0,\alpha),\qquad\alpha>0.\]</div>
 <p>Here α is the variance of the initial input weights. The zero readout makes the initial prediction zero for every α, so changing α changes the initialization without changing the initial loss.</p>
 <p><strong>The loss.</strong> We train both layers by gradient descent on 50 fixed Gaussian inputs to match the teacher:</p>
-<div class="eq">\[\mathcal L(a,W)=\frac{1}{m}\sum_{s=1}^{m}\big(\hat f(x^{(s)})-f^*(x^{(s)})\big)^2,\qquad m=50,\quad x^{(s)}\sim\mathcal N(0,I_2).\]</div>
+<div class="eq">\[\mathcal L(\mathbf a,W)=\frac{1}{m}\sum_{s=1}^{m}\big(\hat f(\mathbf x^{(s)})-f^*(\mathbf x^{(s)})\big)^2,\qquad m=50,\quad \mathbf x^{(s)}\sim\mathcal N(0,I_2).\]</div>
 <p><strong>Same data, same architecture, same optimizer. We only change one knob α.</strong> For a fixed seed, the Gaussian draws stay the same and only their scale changes. Notice how this changes both how training unfolds and where the student weights end up.</p>
 <div class="sim relu" id="fig-relu">
   <div class="controls" role="group" aria-label="Simulation controls">
@@ -269,10 +271,10 @@ window.MathJax = { tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]
   </div>
   <div class="plots">
     <figure class="panel">
-      <figcaption><b>Train and test loss</b><span>log–log</span></figcaption>
-      <canvas data-id="lossCv" aria-label="Training and test loss over gradient steps, log-log axes; the current run is blue and previous runs are gray"></canvas>
-      <div class="legend"><span>solid: train</span><span>dashed: test</span><span>grey: previous runs</span></div>
-      <div class="stats"><span>step <b data-id="sStep">0</b></span><span>train <b data-id="sLoss">–</b></span><span>test <b data-id="sTest">–</b></span></div>
+      <figcaption><b>Train loss</b><span>log–log</span></figcaption>
+      <canvas data-id="lossCv" aria-label="Training loss over gradient steps, log-log axes; the current run is blue and previous runs are gray"></canvas>
+      <div class="legend"><span>blue: current run</span><span>grey: previous runs</span></div>
+      <div class="stats"><span>step <b data-id="sStep">0</b></span><span>train <b data-id="sLoss">–</b></span></div>
     </figure>
     <figure class="panel">
       <figcaption><b>Input weights wᵢ</b><span>opacity = |aᵢ|</span></figcaption>
@@ -289,7 +291,7 @@ window.MathJax = { tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]
       <div class="stats"><span>activation regions <b data-id="regions">–</b></span></div>
     </figure>
   </div>
-  <p class="figcap"><b>Figure 1.</b> Left: training loss on 50 samples (solid) and test loss on 500 independent samples (dashed); grey curves retain previous runs, including a lazy reference at α = 100. Middle: vectors show the input weights wᵢ themselves. Opacity increases with |aᵢ|; filled and open endpoints denote positive and negative output weights, respectively. Dashed rays mark teacher directions. Right: the current function f̂(x₁, x₂), colored blue or coral according to whether an even or odd number of hidden neurons is active. Without biases, every activation boundary passes through the origin, dividing the surface into planar wedges. The flat initial surface folds as training progresses; black dots show training targets within the displayed domain. Drag the surface to rotate it.</p>
+  <p class="figcap"><b>Figure 1.</b> Left: training loss on 50 samples; grey curves retain previous runs, including a lazy reference at α = 100. Middle: vectors show the input weights wᵢ themselves. Opacity increases with |aᵢ|; filled and open endpoints denote positive and negative output weights, respectively. Dashed rays mark teacher directions. Right: the current function f̂(x₁, x₂), colored blue or coral according to whether an even or odd number of hidden neurons is active. Without biases, every activation boundary passes through the origin, dividing the surface into planar wedges. The flat initial surface folds as training progresses; black dots show training targets within the displayed domain. Drag the surface to rotate it.</p>
 </div>
 <p>As Figure 1 shows, changing the initialization scale α can give the same network:</p>
 <ul><li><strong>different training dynamics:</strong> a smooth initial loss decay (large α) versus a plateau followed by a sharp drop (small α);</li><li><strong>different trajectories through parameter space:</strong> small relative movement (large α) versus substantial movement (small α);</li><li><strong>different learned representations:</strong> neurons that keep their random directions (large α) versus neurons that align with the teacher’s features (small α);</li><li><strong>different learned solutions:</strong> different predictions away from the training data, reflected in their test error.</li></ul>
@@ -299,14 +301,14 @@ window.MathJax = { tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]
 <p>One of the simplest networks in which lazy and rich learning can both happen is the two-layer diagonal linear network. Its dynamics can be written exactly, letting us see how one initialization scale changes both the path of learning and the solution it finds.</p>
 
 <h3 id="sec-2-1">2.1 Problem formulation</h3>
-<p>Given inputs \(X\in\mathbb R^{n\times d}\) and targets \(y\in\mathbb R^n\), the network predicts \(\hat y=X\beta\), where \(\beta=w\odot a\) is the coordinatewise product of two parameter vectors. We minimize the mean squared error:</p>
-<div class="eq">\[\mathcal L(w,a)=\frac{1}{2n}\|X\beta-y\|^2=\frac12\beta^\top\Sigma_{xx}\beta-\beta^\top\Sigma_{xy}+\frac{\|y\|^2}{2n}.\]</div>
-<p>Here \(\Sigma_{xx}=X^\top X/n\) and \(\Sigma_{xy}=X^\top y/n\); any least-squares solution β⋆ satisfies \(\Sigma_{xx}\beta^\star=\Sigma_{xy}\). Throughout, we initialize</p>
-<div class="eq">\[w(0)=\alpha\mathbf1,\qquad a(0)=\mathbf0,\qquad\alpha>0.\]</div>
+<p>Given inputs \(X\in\mathbb R^{n\times d}\) and targets \(\mathbf y\in\mathbb R^n\), the network predicts \(\hat{\mathbf y}=X\boldsymbol\beta\), where \(\boldsymbol\beta=\mathbf w\odot \mathbf a\) is the coordinatewise product of two parameter vectors. We minimize the mean squared error:</p>
+<div class="eq">\[\mathcal L(\mathbf w,\mathbf a)=\frac{1}{2n}\|X\boldsymbol\beta-\mathbf y\|^2=\frac12\boldsymbol\beta^\top\Sigma_{xx}\boldsymbol\beta-\boldsymbol\beta^\top\boldsymbol\Sigma_{xy}+\frac{\|\mathbf y\|^2}{2n}.\]</div>
+<p>Here \(\Sigma_{xx}=X^\top X/n\) and \(\boldsymbol\Sigma_{xy}=X^\top \mathbf y/n\); any least-squares solution β⋆ satisfies \(\Sigma_{xx}\boldsymbol\beta^\star=\boldsymbol\Sigma_{xy}\). Throughout, we initialize</p>
+<div class="eq">\[\mathbf w(0)=\alpha\mathbf1,\qquad \mathbf a(0)=\mathbf0,\qquad\alpha>0.\]</div>
 <p>Thus β(0) = 0 for every α. Training both layers by gradient flow, with learning rate η = 1, gives</p>
 <div class="eq">\[\begin{aligned}
-\dot w&=-a\odot(\Sigma_{xx}\beta-\Sigma_{xy}),\\[3pt]
-\dot a&=-w\odot(\Sigma_{xx}\beta-\Sigma_{xy}).
+\dot{\mathbf w}&=-\mathbf a\odot(\Sigma_{xx}\boldsymbol\beta-\boldsymbol\Sigma_{xy}),\\[3pt]
+\dot{\mathbf a}&=-\mathbf w\odot(\Sigma_{xx}\boldsymbol\beta-\boldsymbol\Sigma_{xy}).
 \end{aligned}\]</div>
 <p>These ODEs are coupled and nonlinear. We will build intuition through three cases: first a single coordinate, then independent coordinates, and finally interacting coordinates. In each, we ask how α changes the dynamics of β.</p>
 
@@ -379,31 +381,31 @@ z(t)&=c\,\frac{1-e^{-\sigma_x^2Rt}}{1+c^2e^{-\sigma_x^2Rt}},\\[6pt]
 
 <h3 id="sec-2-4">2.4 Anisotropic case: \(\Sigma_{xx}\succeq0\)</h3>
 <p>With anisotropic inputs, the coordinates can interact. The conserved quantities \(w_i^2-a_i^2=\alpha^2\) still hold, letting us eliminate w and a and obtain a self-consistent ODE entirely in β-space. The resulting dynamics are <em>preconditioned gradient flow</em>:</p>
-<div class="eq">\[\dot\beta=-\underbrace{P_\alpha(\beta)}_{\text{preconditioner}}\,\underbrace{(\Sigma_{xx}\beta-\Sigma_{xy})}_{\partial\mathcal L/\partial\beta},\qquad P_\alpha(\beta)=\operatorname{diag}\!\left(\sqrt{\alpha^4+4\beta_i^2}\right).\]</div>
+<div class="eq">\[\dot{\boldsymbol\beta}=-\underbrace{P_\alpha(\boldsymbol\beta)}_{\text{preconditioner}}\,\underbrace{(\Sigma_{xx}\boldsymbol\beta-\boldsymbol\Sigma_{xy})}_{\partial\mathcal L/\partial\boldsymbol\beta},\qquad P_\alpha(\boldsymbol\beta)=\operatorname{diag}\!\left(\sqrt{\alpha^4+4\beta_i^2}\right).\]</div>
 <p>This α-dependent matrix is positive definite for every α &gt; 0. It rescales the loss gradient differently along each coordinate, with two limiting forms:</p>
 <div class="eq">\[\begin{aligned}
-P_\alpha(\beta)&\longrightarrow2\operatorname{diag}(|\beta_i|) &&(\alpha\to0^+),\\[4pt]
-\alpha^{-2}P_\alpha(\beta)&\longrightarrow I_d &&(\alpha\to\infty).
+P_\alpha(\boldsymbol\beta)&\longrightarrow2\operatorname{diag}(|\beta_i|) &&(\alpha\to0^+),\\[4pt]
+\alpha^{-2}P_\alpha(\boldsymbol\beta)&\longrightarrow I_d &&(\alpha\to\infty).
 \end{aligned}\]</div>
 <p>Small α reinforces active coordinates; the limiting gain vanishes at zero. Large α gives ordinary least-squares gradient flow after a constant rescaling of time.</p>
-<p>The preconditioner is the inverse Hessian of a convex, nonnegative function called the <em>hyperbolic entropy</em>, \(\Phi_\alpha(\beta)\ge0\):</p>
-<div class="eq">\[P_\alpha(\beta)=\big[\nabla^2\Phi_\alpha(\beta)\big]^{-1}.\]</div>
+<p>The preconditioner is the inverse Hessian of a convex, nonnegative function called the <em>hyperbolic entropy</em>, \(\Phi_\alpha(\boldsymbol\beta)\ge0\):</p>
+<div class="eq">\[P_\alpha(\boldsymbol\beta)=\big[\nabla^2\Phi_\alpha(\boldsymbol\beta)\big]^{-1}.\]</div>
 <p>This gives the preconditioner a geometric meaning: for the same loss gradient, directions where Φα is flatter receive larger updates, while directions with greater curvature receive smaller ones. Steepest descent in this local geometry is called <em>mirror flow</em>. The geometry shapes both the learning path and the solution it selects.</p>
 
 <details class="dln-detail" id="entropy-derivation">
 <summary>Derivation: from hyperbolic entropy to the preconditioner</summary>
-<p>With the normalization \(\Phi_\alpha(0)=0\), the hyperbolic entropy is</p>
-<div class="eq">\[\Phi_\alpha(\beta)=\frac14\sum_{i=1}^d\left[2\beta_i\operatorname{arsinh}\!\left(\frac{2\beta_i}{\alpha^2}\right)-\sqrt{\alpha^4+4\beta_i^2}+\alpha^2\right].\]</div>
+<p>With the normalization \(\Phi_\alpha(\mathbf 0)=0\), the hyperbolic entropy is</p>
+<div class="eq">\[\Phi_\alpha(\boldsymbol\beta)=\frac14\sum_{i=1}^d\left[2\beta_i\operatorname{arsinh}\!\left(\frac{2\beta_i}{\alpha^2}\right)-\sqrt{\alpha^4+4\beta_i^2}+\alpha^2\right].\]</div>
 <p>Differentiating coordinate by coordinate gives</p>
 <div class="eq">\[\begin{aligned}
 \frac{\partial\Phi_\alpha}{\partial\beta_i}&=\frac12\operatorname{arsinh}\!\left(\frac{2\beta_i}{\alpha^2}\right),\\[6pt]
 \frac{\partial^2\Phi_\alpha}{\partial\beta_i\partial\beta_j}&=\begin{cases}(\alpha^4+4\beta_i^2)^{-1/2},&i=j,\\0,&i\ne j.\end{cases}
 \end{aligned}\]</div>
-<p>Inverting this diagonal Hessian recovers Pα. Equivalently, \(\frac{\mathrm d}{\mathrm dt}\nabla\Phi_\alpha(\beta)=-\partial\mathcal L/\partial\beta\), the <em>mirror-flow</em> form of the same dynamics.</p>
+<p>Inverting this diagonal Hessian recovers Pα. Equivalently, \(\frac{\mathrm d}{\mathrm dt}\nabla\Phi_\alpha(\boldsymbol\beta)=-\partial\mathcal L/\partial\boldsymbol\beta\), the <em>mirror-flow</em> form of the same dynamics.</p>
 </details>
 
 <p>Up to an α-dependent positive factor, the limiting shape of this potential is</p>
-<div class="eq">\[\Phi_\alpha(\beta)\ \propto\ \begin{cases}\|\beta\|_1,&\alpha\to0^+,\\[3pt]\|\beta\|_2^2,&\alpha\to\infty.\end{cases}\]</div>
+<div class="eq">\[\Phi_\alpha(\boldsymbol\beta)\ \propto\ \begin{cases}\|\boldsymbol\beta\|_1,&\alpha\to0^+,\\[3pt]\|\boldsymbol\beta\|_2^2,&\alpha\to\infty.\end{cases}\]</div>
 <p>Starting from β = 0, training selects the least-squares fit with minimum Φα. Thus the limiting solutions minimize ℓ₁ or ℓ₂, respectively (<a href="https://proceedings.mlr.press/v125/woodworth20a.html">Woodworth et al., 2020</a>). On its delayed time scale, the small-α path also becomes a sequence of sparse fits, reminiscent of LARS under a general-position assumption (<a href="https://arxiv.org/abs/2304.00488">Pesme and Flammarion, 2023</a>).</p>
 <p>Try the rank-one example below. Every point on the black line fits the data; changing α changes which one training selects. The potential contours move between rounded and diamond-like shapes, making the ℓ₂-to-ℓ₁ transition visible.</p>
 
@@ -440,31 +442,31 @@ P_\alpha(\beta)&\longrightarrow2\operatorname{diag}(|\beta_i|) &&(\alpha\to0^+),
 <p>The minimal linear model of <a href="#sec-2">Section 2</a> can be solved exactly. The real question is whether the same phenomenon survives in nonlinear networks, and whether the same tools can measure it. We introduce the neural tangent kernel, show how it generalizes the preconditioned dynamics of <a href="#sec-2">Section 2</a> to arbitrary networks and use it to define the lazy regime precisely.</p>
 <p>The lazy regime has a precise meaning in any network, linear or not, and the neural tangent kernel (NTK) of <a href="https://arxiv.org/abs/1806.07572">Jacot et al. (2018)</a> is the tool that makes it precise.</p>
 <p><strong>From parameters to predictions.</strong> Take a network f(x; θ) with p parameters, trained on n examples with the empirical loss</p>
-<div class="eq">\[\mathcal{L}(\theta) = \frac{1}{n} \sum_{i=1}^{n} \ell\big(f(x^{(i)}; \theta),\, y^{(i)}\big), \qquad \nabla_\theta \mathcal{L}(\theta) = \frac{1}{n} \sum_{i=1}^{n} \nabla_\theta f(x^{(i)}; \theta)\, \nabla_f \ell\big(f, y^{(i)}\big)\]</div>
+<div class="eq">\[\mathcal{L}(\boldsymbol\theta) = \frac{1}{n} \sum_{i=1}^{n} \ell\big(f(\mathbf x^{(i)}; \boldsymbol\theta),\, y^{(i)}\big), \qquad \nabla_\theta \mathcal{L}(\boldsymbol\theta) = \frac{1}{n} \sum_{i=1}^{n} \nabla_\theta f(\mathbf x^{(i)}; \boldsymbol\theta)\, \nabla_f \ell\big(f, y^{(i)}\big)\]</div>
 <p>With small steps, gradient descent becomes gradient flow, dθ/dt = −∇θ ℒ(θ). Applying the chain rule once more tells us how the prediction at any input x changes:</p>
-<div class="eq">\[\frac{d f(x; \theta)}{dt} = -\frac{1}{n} \sum_{i=1}^{n} \underbrace{\nabla_\theta f(x; \theta)^\top \nabla_\theta f(x^{(i)}; \theta)}_{K(x,\, x^{(i)};\, \theta)} \; \nabla_f \ell\big(f, y^{(i)}\big)\]</div>
+<div class="eq">\[\frac{d f(\mathbf x; \boldsymbol\theta)}{dt} = -\frac{1}{n} \sum_{i=1}^{n} \underbrace{\nabla_\theta f(\mathbf x; \boldsymbol\theta)^\top \nabla_\theta f(\mathbf x^{(i)}; \boldsymbol\theta)}_{K(\mathbf x,\, \mathbf x^{(i)};\, \boldsymbol\theta)} \; \nabla_f \ell\big(f, y^{(i)}\big)\]</div>
 <p class="aside">Note: Do you recognise the preconditioned gradient flow from <a href="#sec-2-4">Section 2.4</a>?</p>
 <p><strong>The neural tangent kernel.</strong> The quantity in the brace is the NTK:</p>
-<div class="eq">\[K(x, x'; \theta) = \nabla_\theta f(x; \theta)^\top \nabla_\theta f(x'; \theta) = \sum_{k=1}^{p} \frac{\partial f(x; \theta)}{\partial \theta_k} \frac{\partial f(x'; \theta)}{\partial \theta_k}\]</div>
+<div class="eq">\[K(\mathbf x, \mathbf x'; \boldsymbol\theta) = \nabla_\theta f(\mathbf x; \boldsymbol\theta)^\top \nabla_\theta f(\mathbf x'; \boldsymbol\theta) = \sum_{k=1}^{p} \frac{\partial f(\mathbf x; \boldsymbol\theta)}{\partial \theta_k} \frac{\partial f(\mathbf x'; \boldsymbol\theta)}{\partial \theta_k}\]</div>
 <p>It measures how much a gradient step on example x′ moves the prediction at x. Equivalently, it is an ordinary kernel with feature map φ(x) = ∇θ f(x; θ). The equation above is exact, but in general the kernel depends on the current parameters, so it changes as the network trains.</p>
 <p><strong>Back to the diagonal network.</strong> For the network of <a href="#sec-2">Section 2</a>, the output on an input x is xᵀβ = Σᵢ xᵢwᵢaᵢ, with parameters θ = (w, a). Its gradients with respect to wᵢ and aᵢ are xᵢaᵢ and xᵢwᵢ, so its NTK is</p>
-<div class="eq">\[K(x, x'; \theta) = \nabla_\theta (x^\top\beta)^\top \nabla_\theta (x'^\top\beta) = \sum_{i=1}^d x_i x'_i\,(w_i^2 + a_i^2) = x^\top P_\alpha(\beta)\, x'\]</div>
+<div class="eq">\[K(\mathbf x, \mathbf x'; \boldsymbol\theta) = \nabla_\theta (\mathbf x^\top\boldsymbol\beta)^\top \nabla_\theta (\mathbf x'^\top\boldsymbol\beta) = \sum_{i=1}^d x_i x'_i\,(w_i^2 + a_i^2) = \mathbf x^\top P_\alpha(\boldsymbol\beta)\, \mathbf x'\]</div>
 <p>This expresses the kernel through the preconditioner from <a href="#sec-2-4">Section 2.4</a>. The lazy network that did kernel regression with a fixed P was training with a frozen NTK, and the rich network was training with an NTK that changes.</p>
 <p><strong>The lazy regime: a frozen kernel.</strong> Much of our understanding of the lazy regime comes from linearizing the network around its parameters at initialization. Writing ωₜ for how far the parameters have moved:</p>
-<div class="eq">\[f_t(x) \;\approx\; f^{\text{lin}}_t(x) \;\equiv\; f_0(x) + \nabla_\theta f_0(x)^\top \omega_t, \qquad \omega_t \equiv \theta_t - \theta_0\]</div>
+<div class="eq">\[f_t(\mathbf x) \;\approx\; f^{\text{lin}}_t(\mathbf x) \;\equiv\; f_0(\mathbf x) + \nabla_\theta f_0(\mathbf x)^\top \boldsymbol\omega_t, \qquad \boldsymbol\omega_t \equiv \boldsymbol\theta_t - \boldsymbol\theta_0\]</div>
 <p>The network is in the lazy regime if this linear model tracks it throughout training: the dynamics of fˡⁱⁿₜ(x) match the dynamics of fₜ(x). When is that a good approximation? To answer, we derive both dynamics and compare them. Write X for the training inputs.</p>
 <p><em>The linearized model.</em> Its parameters follow gradient flow, ω̇ₜ = θ̇ₜ = −η ∇θ f₀(X) ∇fˡⁱⁿ(X) ℒ. Substituting into the model gives</p>
-<div class="eq">\[\dot f^{\text{lin}}_t(x) = \nabla_\theta f_0(x)^\top \dot\omega_t = -\eta\, \nabla_\theta f_0(x)^\top \nabla_\theta f_0(X)\, \nabla_{f^{\text{lin}}_t(X)} \mathcal{L} = -\eta\, K_0(x, X)\, \nabla_{f^{\text{lin}}_t(X)} \mathcal{L}\]</div>
+<div class="eq">\[\dot f^{\text{lin}}_t(\mathbf x) = \nabla_\theta f_0(\mathbf x)^\top \dot{\boldsymbol\omega}_t = -\eta\, \nabla_\theta f_0(\mathbf x)^\top \nabla_\theta f_0(X)\, \nabla_{f^{\text{lin}}_t(X)} \mathcal{L} = -\eta\, K_0(\mathbf x, X)\, \nabla_{f^{\text{lin}}_t(X)} \mathcal{L}\]</div>
 <p>This is kernel regression. The kernel K₀ measures the similarity between two inputs through a feature map: the gradient of the network with respect to its parameters, taken at initialization. This is the NTK at initialization, and the linearized model is doing linear regression in the feature space it defines. That space can be highly nonlinear in x, but it is fixed before training starts.</p>
 <p><em>The full network.</em> The same steps, with θ̇ₜ = −η ∇θ fₜ(X) ∇f(X) ℒ, give</p>
-<div class="eq">\[\dot f_t(x) = \nabla_\theta f_t(x)^\top \dot\theta_t = -\eta\, \nabla_\theta f_t(x)^\top \nabla_\theta f_t(X)\, \nabla_{f_t(X)} \mathcal{L} = -\eta\, K_t(x, X)\, \nabla_{f_t(X)} \mathcal{L}\]</div>
+<div class="eq">\[\dot f_t(\mathbf x) = \nabla_\theta f_t(\mathbf x)^\top \dot{\boldsymbol\theta}_t = -\eta\, \nabla_\theta f_t(\mathbf x)^\top \nabla_\theta f_t(X)\, \nabla_{f_t(X)} \mathcal{L} = -\eta\, K_t(\mathbf x, X)\, \nabla_{f_t(X)} \mathcal{L}\]</div>
 <p>The form is the same, but now the kernel Kₜ can move during training. The linear model is therefore a good approximation exactly when the NTK stays fixed. If Kₜ ≈ K₀ throughout training, the network has the same dynamics as its linearization around initialization, and this is what we call lazy.</p>
 <p>This is the precise version of the intuition from <a href="#sec-1">the opening experiment</a>: lazy training happens when a global minimum sits close to initialization. The kernel stays frozen only if the parameters barely move, and they only need to barely move if a minimum lies within reach of the linearization. The network then reaches it before its features have time to change. When the nearest minimum is far away, the parameters must travel, the kernel changes along the way, and the network learns new features.</p>
 <h2 id="sec-4">4. How to enter the lazy regime: output scaling, infinite width, variance of initialization, relative scale</h2>
 <p>We discuss the factors that move a network between the lazy and rich regimes: width, initialization scale, output scale, and the relative scale across layers.</p>
 <h3 id="sec-4-1">4.1 Output scaling</h3>
 <p>An output multiplier provides another route to lazy training, and <a href="https://arxiv.org/abs/1812.07956">Chizat et al. (2018)</a> explain why it works. They give a simple criterion for when training is lazy, comparing how far the function must travel with how quickly its linear approximation breaks down:</p>
-<div class="eq">\[\kappa(\theta_0) = \big\|\, Y - f(\theta_0) \big\| \, \frac{\big\| \nabla^2_\theta f(\theta_0) \big\|}{\big\| \nabla_\theta f(\theta_0) \big\|^2}\]</div>
+<div class="eq">\[\kappa(\boldsymbol\theta_0) = \big\|\, \mathbf Y - f(\boldsymbol\theta_0) \big\| \, \frac{\big\| \nabla^2_\theta f(\boldsymbol\theta_0) \big\|}{\big\| \nabla_\theta f(\boldsymbol\theta_0) \big\|^2}\]</div>
 <p>The first factor is the distance to the targets in function space. The second compares the curvature of the model with its sensitivity to the parameters. When κ is small, the network reaches the targets before its linearization stops being accurate, so training is lazy. Replace f by γf and start from f(θ₀) = 0. The distance to the targets stays the same, the curvature grows like γ, and the squared sensitivity grows like γ², so κ shrinks like 1/γ.</p>
 <h3 id="sec-4-2">4.2 Infinite width</h3>
 <p>Width is the route through which the NTK was first discovered. <a href="https://arxiv.org/abs/1806.07572">Jacot et al. (2018)</a> showed that, in the NTK parameterization, where each layer's output is scaled by one over the square root of its width, two things happen as the width goes to infinity. The NTK at initialization becomes deterministic, independent of the random draw of the weights, and it stays constant throughout training. The intuition is that, with many neurons sharing the work, each weight only needs to move by an amount that shrinks with the width to change the output by a fixed amount. The parameters, and with them the features, barely move. <a href="https://arxiv.org/abs/1902.06720">Lee et al. (2019)</a> made this precise: wide networks of any depth evolve as their linearization around initialization.</p>
@@ -478,12 +480,12 @@ P_\alpha(\beta)&\longrightarrow2\operatorname{diag}(|\beta_i|) &&(\alpha\to0^+),
 <p><strong>Overall takeaway:</strong> Initialization and scaling do more than affect optimization speed: they shape what a network learns. By controlling the distance from initialization to a solution, they help determine whether learning relies on fixed features or on representations that evolve to match the task</p>
 <h2 id="references">References</h2>
 <ul><li>Atanasov, A., Bordelon, B., &amp; Pehlevan, C. (2021). Neural networks as kernel learners: the silent alignment effect. ICLR 2022.</li><li>Chizat, L., &amp; Bach, F. (2020). Implicit bias of gradient descent for wide two-layer neural networks trained with the logistic loss. COLT 2020.</li><li>Chizat, L., Oyallon, E., &amp; Bach, F. (2018). <a href="https://arxiv.org/abs/1812.07956">On lazy training in differentiable programming</a>. NeurIPS 2019.</li><li>Cristianini, N., Shawe-Taylor, J., Elisseeff, A., &amp; Kandola, J. (2002). On kernel-target alignment. NeurIPS 14.</li><li>Dominé, C. C. J., Anguita, N., Proca, A. M., Braun, L., Kunin, D., Mediano, P. A. M., &amp; Saxe, A. M. (2024). <a href="https://arxiv.org/abs/2409.14623">From lazy to rich: exact learning dynamics in deep linear networks</a>. ICLR 2025.</li><li>Fort, S., Dziugaite, G. K., Paul, M., Kharaghani, S., Roy, D. M., &amp; Ganguli, S. (2020). Deep learning versus kernel learning: an empirical study of loss landscape geometry and the time evolution of the neural tangent kernel. NeurIPS 2020.</li><li>Gunasekar, S., Lee, J., Soudry, D., &amp; Srebro, N. (2018). <a href="https://arxiv.org/abs/1802.08246">Characterizing implicit bias in terms of optimization geometry</a>. ICML 2018.</li><li>Jacot, A., Gabriel, F., &amp; Hongler, C. (2018). <a href="https://arxiv.org/abs/1806.07572">Neural tangent kernel: convergence and generalization in neural networks</a>. NeurIPS 2018.</li><li>Kunin, D., Raventós, A., Dominé, C., Chen, F., Klindt, D., Saxe, A., &amp; Ganguli, S. (2024). <a href="https://proceedings.neurips.cc/paper_files/paper/2024/file/94074dd5a072d28ff75a76dabed43767-Paper-Conference.pdf">Get rich quick: exact solutions reveal how unbalanced initializations promote rapid feature learning</a>. NeurIPS 2024.</li><li>Lee, J., Xiao, L., Schoenholz, S. S., Bahri, Y., Novak, R., Sohl-Dickstein, J., &amp; Pennington, J. (2019). <a href="https://arxiv.org/abs/1902.06720">Wide neural networks of any depth evolve as linear models under gradient descent</a>. NeurIPS 2019.</li><li>Lyu, K., &amp; Li, J. (2020). Gradient descent maximizes the margin of homogeneous neural networks. ICLR 2020.</li><li>Mei, S., Montanari, A., &amp; Nguyen, P.-M. (2018). <a href="https://arxiv.org/abs/1804.06561">A mean field view of the landscape of two-layer neural networks</a>. PNAS.</li><li>Nacson, M. S., Gunasekar, S., Lee, J. D., Srebro, N., &amp; Soudry, D. (2019). Lexicographic and depth-sensitive margins in homogeneous and non-homogeneous deep models. ICML 2019.</li><li>Savarese, P., Evron, I., Soudry, D., &amp; Srebro, N. (2019). How do infinite width bounded norm networks look in function space? COLT 2019.</li><li>Saxe, A. M., McClelland, J. L., &amp; Ganguli, S. (2014). <a href="https://arxiv.org/abs/1312.6120">Exact solutions to the nonlinear dynamics of learning in deep linear neural networks</a>. ICLR 2014.</li><li>Simon, J. <a href="https://jamiesimon.io/lazy-vs-rich/">Lazy vs. rich training dynamics: it's all in the output multiplier</a>. Blog post.</li><li>Weng, L. (2022). <a href="https://lilianweng.github.io/posts/2022-09-08-ntk/">Some math behind neural tangent kernel</a>. Lil'Log.</li><li>Woodworth, B., Gunasekar, S., Lee, J. D., Moroshko, E., Savarese, P., Golan, I., Soudry, D., &amp; Srebro, N. (2020). <a href="https://proceedings.mlr.press/v125/woodworth20a.html">Kernel and rich regimes in overparametrized models</a>. COLT 2020.</li></ul>
-<p class="simnote">The scalar predictor plot and Figure 2 evaluate the exact scalar solution of <a href="#sec-2">Section 2</a>. Figure 3 uses an exact predictor orbit with numerically integrated time; its endpoint is solved directly. Section 2 uses one shared α and natural gradient-flow time (η = 1). Figure 1: teacher with k = 3 neurons, student with n = 200, inputs x ~ N(0, I₂), a(0) = 0, and independent Wᵢⱼ(0) ~ N(0, α), where α is the variance. The same random draws are rescaled across α. Full-batch gradient descent uses 50 fixed training samples; test loss uses 500 independent samples. The step size is 0.5n / max(s, 3), with s = (‖a‖² + ‖W‖²<sub>F</sub>)/n, using the same norm-based rule for every α. The horizontal axis counts gradient steps, not gradient-flow time. This adapts the teacher–student experiment of Chizat et al. (2018).</p>
+<p class="simnote">The scalar predictor plot and Figure 2 evaluate the exact scalar solution of <a href="#sec-2">Section 2</a>. Figure 3 uses an exact predictor orbit with numerically integrated time; its endpoint is solved directly. Section 2 uses one shared α and natural gradient-flow time (η = 1). Figure 1: teacher with k = 3 neurons, student with n = 200, inputs <b>x</b> ~ N(0, I₂), <b>a</b>(0) = <b>0</b>, and independent Wᵢⱼ(0) ~ N(0, α), where α is the variance. The same random draws are rescaled across α. Full-batch gradient descent uses 50 fixed training samples. The step size is 0.5n / max(s, 3), with s = (‖a‖² + ‖W‖²<sub>F</sub>)/n, using the same norm-based rule for every α. The horizontal axis counts gradient steps, not gradient-flow time. This adapts the teacher–student experiment of Chizat et al. (2018).</p>
 </article>
 </div>
 <script>
 function mountSim(root){
-const n = 200, k = 3, N = 50, NT = 500, TEST_EVERY = 3, ETA = 0.5, MAXSTEP = 3000, STEPS_PER_FRAME = 14;
+const n = 200, k = 3, N = 50, ETA = 0.5, MAXSTEP = 3000, STEPS_PER_FRAME = 14;
 const $ = id => root.querySelector('[data-id="'+id+'"]');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -503,23 +505,15 @@ function init(){
   for (let j = 0; j < k; j++){ const x = gauss(r), y = gauss(r), m = Math.hypot(x, y); tw.push([x/m, y/m]); ta.push(gauss(r)); }
   const X0 = new Float64Array(N), X1 = new Float64Array(N), Y = new Float64Array(N);
   for (let s = 0; s < N; s++){ const x = gauss(r), y = gauss(r); X0[s]=x; X1[s]=y; let f=0; for (let j=0;j<k;j++) f += ta[j]*Math.max(0, tw[j][0]*x + tw[j][1]*y); Y[s] = f/Math.sqrt(k); }
-  // held-out test set: fresh inputs from the same distribution, never trained on
-  const rt = rng(seed*7919 + 1), Z0 = new Float64Array(NT), Z1 = new Float64Array(NT), ZY = new Float64Array(NT);
-  for (let s = 0; s < NT; s++){ const x = gauss(rt), y = gauss(rt); Z0[s]=x; Z1[s]=y; let f=0; for (let j=0;j<k;j++) f += ta[j]*Math.max(0, tw[j][0]*x + tw[j][1]*y); ZY[s] = f/Math.sqrt(k); }
   const a = new Float64Array(n), w0 = new Float64Array(n), w1 = new Float64Array(n);
   // N(0, alpha) uses alpha as the variance; the readout starts exactly at zero.
   for (let i = 0; i < n; i++){ w0[i]=Math.sqrt(alpha)*gauss(r); w1[i]=Math.sqrt(alpha)*gauss(r); }
   const th0 = {a: a.slice(), w0: w0.slice(), w1: w1.slice()};
   let nrm0 = 0; for (let i=0;i<n;i++) nrm0 += a[i]*a[i]+w0[i]*w0[i]+w1[i]*w1[i];
-  S = {alpha, seed, tw, ta, X0, X1, Y, Z0, Z1, ZY, a, w0, w1, th0, nrm0, step: 0, loss: [], res: new Float64Array(N), view: 0};
-  S.loss.push(computeLoss()); S.test = [[0, computeTest()]]; S.view = Math.max(6,targetView());
+  S = {alpha, seed, tw, ta, X0, X1, Y, a, w0, w1, th0, nrm0, step: 0, loss: [], res: new Float64Array(N), view: 0};
+  S.loss.push(computeLoss()); S.view = Math.max(6,targetView());
   const teacher={a:ta,w0:tw.map(v=>v[0]),w1:tw.map(v=>v[1]),scale:1/Math.sqrt(k)};
   S.zMax=Math.ceil(Math.max(.5,...surfaceMesh(teacher).boundary.map(p=>Math.abs(p[2])))*2.4)/2;
-}
-function computeTest(){
-  const {a,w0,w1,Z0,Z1,ZY} = S; let L = 0;
-  for (let s=0;s<NT;s++){ const x=Z0[s], y=Z1[s]; let f=0; for (let i=0;i<n;i++){ const z=w0[i]*x+w1[i]*y; if (z>0) f += a[i]*z; } f = f/n - ZY[s]; L += f*f; }
-  return L/NT;
 }
 function computeLoss(){
   const {a,w0,w1,X0,X1,Y,res} = S; let L = 0;
@@ -534,7 +528,7 @@ function step(){
   const ga=new Float64Array(n), g0=new Float64Array(n), g1=new Float64Array(n);
   for (let s=0;s<N;s++){ const x=X0[s], y=X1[s], c=2*res[s]/n/N; for (let i=0;i<n;i++){ const z=w0[i]*x+w1[i]*y; if (z>0){ ga[i]+=c*z; g0[i]+=c*a[i]*x; g1[i]+=c*a[i]*y; } } }
   for (let i=0;i<n;i++){ a[i]-=lr*ga[i]; w0[i]-=lr*g0[i]; w1[i]-=lr*g1[i]; }
-  S.step++; const L = computeLoss(); S.loss.push(L); if (S.step % TEST_EVERY === 0 || S.step < 30) S.test.push([S.step, computeTest()]);
+  S.step++; const L = computeLoss(); S.loss.push(L);
   return L;
 }
 function movement(){ const {a,w0,w1,th0} = S; let d=0; for (let i=0;i<n;i++){ d += (a[i]-th0.a[i])**2+(w0[i]-th0.w0[i])**2+(w1[i]-th0.w1[i])**2; } return Math.sqrt(d/S.nrm0); }
@@ -570,9 +564,6 @@ function drawLoss(){
   c.fillText('gradient steps (log scale)', L+pw/2, T+ph+18 > h-12 ? h-12 : T+ph+18);
   const line = (arr, col, lw) => { c.strokeStyle=col; c.lineWidth=lw; c.beginPath(); const stride=Math.max(1, Math.floor(arr.length/600)); for (let i=0;i<arr.length;i+=stride){ const x=xs(i), y=ys(arr[i]); i? c.lineTo(x,y) : c.moveTo(x,y); } const li=arr.length-1; c.lineTo(xs(li), ys(arr[li])); c.stroke(); };
   c.textBaseline='bottom'; c.textAlign='left';
-  const tline = (arr, col, lw) => { if (!arr || arr.length < 2) return; c.strokeStyle=col; c.lineWidth=lw; c.setLineDash([5,4]); c.beginPath(); arr.forEach(([st,v],i) => { const x=xs(st), y=ys(v); i? c.lineTo(x,y) : c.moveTo(x,y); }); c.stroke(); c.setLineDash([]); };
-  past.filter(p => !S || p.alpha !== S.alpha).forEach(p => tline(p.test, css('--ghost'), 1.3));
-  if (S) tline(S.test, css('--accent'), 1.8);
   past.filter(p => !S || p.alpha !== S.alpha).forEach(p => { line(p.loss, css('--ghost'), 1.4); const li=Math.min(p.loss.length-1, MAXSTEP); c.fillStyle=css('--ghost'); c.fillText(`α=${fmtA(p.alpha)}`, Math.min(xs(li)+4, L+pw-48), ys(p.loss[li])-3); });
   if (S){ line(S.loss, css('--accent'), 2.2); const li=S.loss.length-1; c.fillStyle=css('--accent'); c.beginPath(); c.arc(xs(li), ys(S.loss[li]), 3.2, 0, 7); c.fill(); c.font=`600 11px ${css('--mono')}`; c.fillText(`α=${fmtA(S.alpha)}`, Math.min(xs(li)+6, L+pw-52), ys(S.loss[li])-5); }
 }
@@ -658,7 +649,7 @@ function drawSurface(){
   text('f̂(x)',[...zCorner,Z],0,-18);
   $('regions').textContent=mesh.regions;
 }
-function stats(){ $('sStep').textContent=S.step.toLocaleString('en-US');$('sLoss').textContent=S.loss.at(-1).toExponential(2);$('sTest').textContent=S.test.at(-1)[1].toExponential(2);$('sMove').textContent=movement().toFixed(3); }
+function stats(){ $('sStep').textContent=S.step.toLocaleString('en-US');$('sLoss').textContent=S.loss.at(-1).toExponential(2);$('sMove').textContent=movement().toFixed(3); }
 function draw(){ drawLoss();drawNeurons();drawSurface();stats(); }
 
 
@@ -673,7 +664,7 @@ function frame(){
 }
 function start(){ if (S.step >= MAXSTEP) return; cancelAnimationFrame(raf); running = true; $('run').textContent='Pause'; raf=requestAnimationFrame(frame); }
 function stop(){ running = false; cancelAnimationFrame(raf); $('run').textContent = S && S.step >= MAXSTEP ? 'Done' : (S && S.step ? 'Resume' : 'Start'); }
-function snapshot(){return {alpha:S.alpha,loss:S.loss,test:S.test};}
+function snapshot(){return {alpha:S.alpha,loss:S.loss};}
 function archive(){ if (S && S.step > 20){ past = past.filter(p => p.alpha !== S.alpha); past.push(snapshot()); if (past.length > 4) past.shift(); } }
 function restart(autoplay){ const was = running; stop(); archive(); init(); $('run').textContent='Start'; draw(); if (autoplay || was) start(); }
 
