@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rich vs. Lazy Training</title>
+<title>Rich vs. lazy training</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -15,11 +15,11 @@
   --display:"Literata",Georgia,serif; --body:"Literata",Georgia,serif; --ui:"Public Sans",system-ui,-apple-system,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#14161b; --panel:#1b1e25; --fg:#e7e9ee; --muted:#9ba3b1; --line:#2d323c; --grid:#242832;
-  --accent:#86a4f6; --accent2:#f0a24a; --accent3:#b99af5; --pos:#ef6f66; --neg:#6c9cf2; --ghost:#5a6270; --asidebg:#1e2129; color-scheme:dark}}
+  --bg:#282828; --panel:#333333; --fg:#ededed; --muted:#a3a3a3; --line:#454545; --grid:#3a3a3a;
+  --accent:#26a69a; --accent2:#f0a24a; --accent3:#b99af5; --pos:#ef6f66; --neg:#6c9cf2; --ghost:#5a6270; --asidebg:#303030; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#14161b; --panel:#1b1e25; --fg:#e7e9ee; --muted:#9ba3b1; --line:#2d323c; --grid:#242832;
-  --accent:#86a4f6; --accent2:#f0a24a; --accent3:#b99af5; --pos:#ef6f66; --neg:#6c9cf2; --ghost:#5a6270; --asidebg:#1e2129; color-scheme:dark}
+  --bg:#282828; --panel:#333333; --fg:#ededed; --muted:#a3a3a3; --line:#454545; --grid:#3a3a3a;
+  --accent:#26a69a; --accent2:#f0a24a; --accent3:#b99af5; --pos:#ef6f66; --neg:#6c9cf2; --ghost:#5a6270; --asidebg:#303030; color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.65}
 .page{max-width:1120px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 article{max-width:44rem;margin:0 auto}
@@ -42,6 +42,14 @@ a{color:var(--accent);text-underline-offset:2px}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .eq{overflow-x:auto;overflow-y:hidden;margin:.4em 0 1.2em;padding:.2em 0}
 .aside{background:var(--asidebg);border-radius:8px;padding:.7em 1em;font-style:italic;color:var(--muted)}
+nav.toc{background:var(--asidebg);border:1px solid var(--line);border-radius:10px;padding:1.1em 1.4em;margin:0 0 2.2em;font-family:var(--ui)}
+nav.toc h3{font-family:var(--ui);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 .7em}
+nav.toc ol{list-style:none;margin:0;padding:0;counter-reset:none}
+nav.toc ol ol{margin:.35em 0 .6em;padding-left:1.3em}
+nav.toc li{margin:0 0 .5em}
+nav.toc ol ol li{margin:0 0 .35em;font-size:.93em}
+nav.toc a{color:var(--fg);text-decoration:none}
+nav.toc a:hover{color:var(--accent);text-decoration:underline}
 #references + ul{font-size:.92rem}
 #references + ul li{margin-bottom:.4em}
 mjx-container[display="true"]{margin:.4em 0!important}
@@ -205,11 +213,38 @@ window.MathJax = { tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]
 <body>
 <div class="page">
 <header class="post">
-  <h1>Rich vs. Lazy Training: From Solvable Linear Networks to Neural Networks</h1>
+  <h1>Rich vs. lazy training: from solvable linear networks to neural networks</h1>
   <p class="dek">The same network, trained on the same data, can learn different solutions. Why?</p>
-  <div class="byline">Clémentine Dominé and Daniel Kunin</div>
+  <div class="byline"><a href="https://clementinedomine.github.io">Clémentine Dominé</a> and <a href="https://daniel-kunin.com/">Daniel Kunin</a></div>
 </header>
 <article>
+<nav class="toc" aria-label="Table of contents">
+<h3>Contents</h3>
+<ol>
+<li><a href="#motivation">Motivation: the same network can learn differently</a></li>
+<li><a href="#sec-1">1. A simple experiment</a></li>
+<li><a href="#sec-2">2. A minimal model</a>
+<ol>
+<li><a href="#sec-2-1">2.1 Problem formulation</a></li>
+<li><a href="#sec-2-2">2.2 Scalar case</a></li>
+<li><a href="#sec-2-3">2.3 Isotropic case</a></li>
+<li><a href="#sec-2-4">2.4 Anisotropic case</a></li>
+<li><a href="#sec-2-5">2.5 Recap: one initialization scale, two regimes</a></li>
+</ol>
+</li>
+<li><a href="#sec-3">3. Beyond the linear model: lazy and rich training in nonlinear networks</a></li>
+<li><a href="#sec-4">4. How to enter the lazy regime</a>
+<ol>
+<li><a href="#sec-4-1">4.1 Output scaling</a></li>
+<li><a href="#sec-4-2">4.2 Infinite width</a></li>
+<li><a href="#sec-4-3">4.3 Variance of initialization</a></li>
+<li><a href="#sec-4-4">4.4 Relative scale</a></li>
+</ol>
+</li>
+<li><a href="#sec-5">5. Takeaway</a></li>
+<li><a href="#references">References</a></li>
+</ol>
+</nav>
 <h2 id="motivation">Motivation: the same network can learn differently</h2>
 <p>In the previous post, we saw that initialization can change how a linear neural network learns. Here, we ask what happens at the end of training. <strong>Why can the same network, trained on the same data, learn different solutions?</strong> When many solutions fit the data perfectly, the way we train the network can influence which one it finds and how well it generalizes. This preference is called <em>implicit bias</em>. We’ll start with a simple experiment in which changing only the initialization scale shifts training between two regimes. In the <em>lazy regime</em>, the network largely uses the features it starts with. In the <em>rich regime</em>, it learns features adapted to the task. We’ll use a solvable linear model to connect these regimes to the solutions they select, then explore other ways to move between them.</p>
 <h2 id="sec-1">1. A simple experiment</h2>
