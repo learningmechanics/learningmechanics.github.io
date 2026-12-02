@@ -44,12 +44,9 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
 .aside{background:var(--asidebg);border-radius:8px;padding:.7em 1em;font-style:italic;color:var(--muted)}
 nav.toc{background:var(--asidebg);border:1px solid var(--line);border-radius:10px;padding:1.1em 1.4em;margin:0 0 2.2em;font-family:var(--ui)}
 nav.toc h3{font-family:var(--ui);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 .7em}
-nav.toc ol{list-style:none;margin:0;padding:0;counter-reset:none}
-nav.toc ol ol{margin:.35em 0 .6em;padding-left:1.3em}
-nav.toc li{margin:0 0 .5em}
-nav.toc ol ol li{margin:0 0 .35em;font-size:.93em}
-nav.toc a{color:var(--fg);text-decoration:none}
-nav.toc a:hover{color:var(--accent);text-decoration:underline}
+nav.toc a{display:block;color:var(--fg);opacity:.75;text-decoration:none;padding:.15em 0;font-size:.92rem;transition:color .15s ease,opacity .15s ease}
+nav.toc a:hover{color:var(--accent);opacity:1}
+nav.toc .toc-h3{padding-left:1.1em;font-size:.85rem}
 #references + ul{font-size:.92rem}
 #references + ul li{margin-bottom:.4em}
 mjx-container[display="true"]{margin:.4em 0!important}
@@ -267,29 +264,21 @@ window.MathJax = { tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]
 <article>
 <nav class="toc" aria-label="Table of contents">
 <h3>Contents</h3>
-<ol>
-<li><a href="#motivation">Motivation: the same network can learn differently</a></li>
-<li><a href="#sec-1">1. A simple experiment</a></li>
-<li><a href="#sec-2">2. A minimal model</a>
-<ol>
-<li><a href="#sec-2-1">2.1 Problem formulation</a></li>
-<li><a href="#sec-2-2">2.2 Scalar case</a></li>
-<li><a href="#sec-2-3">2.3 Isotropic case</a></li>
-<li><a href="#sec-2-4">2.4 Anisotropic case</a></li>
-<li><a href="#sec-2-5">2.5 Recap: one initialization scale, two regimes</a></li>
-</ol>
-</li>
-<li><a href="#sec-3">3. Beyond the linear model: lazy and rich training in nonlinear networks</a></li>
-<li><a href="#sec-4">4. How to enter the lazy regime</a>
-<ol>
-<li><a href="#sec-4-1">4.1 Output scaling</a></li>
-<li><a href="#sec-4-2">4.2 Infinite width</a></li>
-<li><a href="#sec-4-3">4.3 Initialization</a></li>
-</ol>
-</li>
-<li><a href="#sec-5">5. Takeaway</a></li>
-<li><a href="#references">References</a></li>
-</ol>
+<a href="#motivation" class="toc-h2">Motivation: the same network can learn differently</a>
+<a href="#sec-1" class="toc-h2">1. A simple experiment</a>
+<a href="#sec-2" class="toc-h2">2. A minimal model</a>
+<a href="#sec-2-1" class="toc-h3">2.1 Problem formulation</a>
+<a href="#sec-2-2" class="toc-h3">2.2 Scalar case</a>
+<a href="#sec-2-3" class="toc-h3">2.3 Isotropic case</a>
+<a href="#sec-2-4" class="toc-h3">2.4 Anisotropic case</a>
+<a href="#sec-2-5" class="toc-h3">2.5 Recap: one initialization scale, two regimes</a>
+<a href="#sec-3" class="toc-h2">3. Beyond the linear model: lazy and rich training in nonlinear networks</a>
+<a href="#sec-4" class="toc-h2">4. How to enter the lazy regime</a>
+<a href="#sec-4-1" class="toc-h3">4.1 Output scaling</a>
+<a href="#sec-4-2" class="toc-h3">4.2 Infinite width</a>
+<a href="#sec-4-3" class="toc-h3">4.3 Initialization</a>
+<a href="#sec-5" class="toc-h2">5. Takeaway</a>
+<a href="#references" class="toc-h2">References</a>
 </nav>
 <h2 id="motivation">Motivation: the same network can learn differently</h2>
 <p>In <a href="https://learningmechanics.pub/deep-linear-nets/">a previous post on this website</a>, we saw that initialization can change how a neural network learns. Here, we ask what happens at the end of training. Even in practical neural networks, the same architecture trained on the same data can learn different solutions. Two runs can fit the training data perfectly yet disagree on unseen inputs. They can also learn the same input–output function using different internal representations.</p>
