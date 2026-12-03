@@ -10,7 +10,7 @@
 <style>
 /* Layout: a single reading column (~70ch) with the two live simulations breaking out wider */
 :root{
-  --bg:#fbfaf8; --panel:#ffffff; --fg:#1d222b; --muted:#5f6673; --line:#e2e0dc; --grid:#eceae6;
+  --bg:#ffffff; --panel:#ffffff; --fg:#1d222b; --muted:#5f6673; --line:#e2e0dc; --grid:#eceae6;
   --accent:#2f5bd3; --accent2:#c46f12; --accent3:#7b4fc9; --pos:#d2433a; --neg:#2f6fd6; --ghost:#a8adb6; --asidebg:#f2f1ee;
   --display:"Literata",Georgia,serif; --body:"Literata",Georgia,serif; --ui:"Public Sans",system-ui,-apple-system,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
 }
@@ -67,6 +67,8 @@ nav.toc{display:none}
     padding-left:1.5em;
     padding-right:1.5em;
   }
+  /* The sidebar now occupies the margin the breakout trick used to borrow, so keep wide figures within the text column. */
+  .sim{width:100%;position:static;left:auto;transform:none}
 }
 nav.toc h3{font-family:var(--ui);font-weight:700;font-size:.65rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 .6em}
 nav.toc a{display:block;color:var(--muted);opacity:.75;text-decoration:none;padding:.15em 0;transition:color .15s ease,opacity .15s ease}
