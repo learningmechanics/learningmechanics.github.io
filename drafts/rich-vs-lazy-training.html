@@ -69,8 +69,6 @@ nav.toc{display:none}
     padding-left:1.5em;
     padding-right:1.5em;
   }
-  /* The sidebar now occupies the margin the breakout trick used to borrow, so keep wide figures within the text column. */
-  .sim{width:100%;position:static;left:auto;transform:none}
 }
 nav.toc h3{font-family:var(--ui);font-weight:700;font-size:.65rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 .6em}
 nav.toc a{display:block;color:var(--muted);opacity:.75;text-decoration:none;padding:.15em 0;transition:color .15s ease,opacity .15s ease}
@@ -80,7 +78,7 @@ nav.toc .toc-h3{padding-left:.9em;font-size:.93em}
 #references + ul li{margin-bottom:.4em}
 mjx-container[display="true"]{margin:.4em 0!important}
 /* ---- simulations ---- */
-.sim{width:min(1060px, calc(100vw - 32px));position:relative;left:50%;transform:translateX(-50%);margin:1.6em 0 2em;font-family:var(--ui);font-size:15px;line-height:1.5;display:flex;flex-direction:column;gap:12px}
+.sim{width:100%;margin:1.6em 0 2em;font-family:var(--ui);font-size:15px;line-height:1.5;display:flex;flex-direction:column;gap:12px}
 .sim .controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 .sim .alpha{display:flex;align-items:center;gap:10px;flex:1 1 260px;min-width:0}
 .sim .alpha label{font-family:var(--mono)}
