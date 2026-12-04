@@ -25,7 +25,8 @@ def main():
         shutil.rmtree(output_dir)
     output_dir.mkdir()
 
-    markdown_files = list(posts_dir.rglob('*.md'))
+    # planning-docs/ folders hold working notes that live alongside a post but are never built
+    markdown_files = [p for p in posts_dir.rglob('*.md') if 'planning-docs' not in p.parts]
     if not markdown_files:
         print("No markdown files found in posts/")
         return
@@ -129,6 +130,9 @@ def main():
     for metadata in posts_metadata:
         if metadata.get('coming_soon'):
             posts.append(metadata)
+
+    # Unlisted posts are built at their URL but kept out of every listing
+    posts = [p for p in posts if not p.get('unlisted')]
 
     if posts:
         generate_index(posts, output_dir)

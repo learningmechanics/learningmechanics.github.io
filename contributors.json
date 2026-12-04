@@ -7,7 +7,7 @@
   ],
   "team": [
     "Alex Atanasov",
-    "Enric Boix-Adser\u00e0",
+    "Enric Boix-Adserà",
     "Blake Bordelon",
     "Jeremy Cohen",
     "Nikhil Ghosh",
@@ -55,7 +55,7 @@
       "photo": "static/people/nikhil-ghosh.png"
     },
     {
-      "name": "Enric Boix-Adser\u00e0",
+      "name": "Enric Boix-Adserà",
       "url": "https://eboix.github.io/",
       "affiliation": "University of Pennsylvania",
       "photo": "static/people/enric-boix-adsera.png"
@@ -134,6 +134,81 @@
     {
       "name": "Jacob Zavatone-Veth",
       "url": "https://jzv.io/"
+    },
+    {
+      "name": "Lauren Greenspan",
+      "url": "https://www.lesswrong.com/users/lauren-greenspan",
+      "affiliation": "PrincInt"
+    },
+    {
+      "name": "Tudor Dimofte",
+      "url": "https://www.dimoftelab.com/",
+      "affiliation": "University of Edinburgh"
+    },
+    {
+      "name": "Ari Brill",
+      "url": "https://www.lesswrong.com/users/ari-brill",
+      "affiliation": "PrincInt"
+    },
+    {
+      "name": "Linda Linsefors",
+      "url": "https://www.lesswrong.com/users/linda-linsefors",
+      "affiliation": "Independent"
+    },
+    {
+      "name": "Lewis Smith",
+      "url": "https://www.lesswrong.com/users/lewis-smith",
+      "affiliation": "Google DeepMind"
+    },
+    {
+      "name": "Andrew Mack",
+      "url": "https://sites.google.com/site/aemack315/",
+      "affiliation": "PrincInt"
+    },
+    {
+      "name": "Andy Arditi",
+      "url": "https://andyrdt.com/",
+      "affiliation": "Thinking Machines"
+    },
+    {
+      "name": "Stefan Heimersheim",
+      "url": "https://heimersheim.eu/",
+      "affiliation": "Google DeepMind"
+    },
+    {
+      "name": "Dmitry Vaintrob",
+      "url": "https://dmitryvaintrob.com/",
+      "affiliation": "PrincInt"
+    },
+    {
+      "name": "Adrià Garriga-Alonso",
+      "url": "https://agarri.ga/",
+      "affiliation": "Independent"
+    },
+    {
+      "name": "Paul Riechers",
+      "url": "https://www.lesswrong.com/users/paul-riechers",
+      "affiliation": "Simplex AI Safety"
+    },
+    {
+      "name": "Adam Shai",
+      "url": "https://www.lesswrong.com/users/adam-shai",
+      "affiliation": "Simplex AI Safety"
+    },
+    {
+      "name": "Ekdeep Singh Lubana",
+      "url": "https://ekdeepslubana.github.io/",
+      "affiliation": "Goodfire"
+    },
+    {
+      "name": "Amil Dravid",
+      "url": "https://avdravid.github.io/",
+      "affiliation": "UC Berkeley"
+    },
+    {
+      "name": "Thomas Fel",
+      "url": "https://thomasfel.me/",
+      "affiliation": "Goodfire"
     }
   ]
 }

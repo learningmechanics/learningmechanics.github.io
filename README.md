@@ -25,6 +25,8 @@ tag: "Article"
 
 Posts can also be organized into **sequences** (ordered series): create a subdirectory under `posts/` with numbered markdown files and a `sequence-metadata.yaml`.
 
+Drafts: `unlisted: true` builds the post at its URL but keeps it off the homepage, RSS, sitemap, and llms.txt (and marks it `noindex`); `hidden: true` skips building it entirely. Markdown inside a `planning-docs/` folder is never built.
+
 ### Unlisted Drafts / Mockups
 
 Drop a self-contained HTML file (its own `<head>`, styles, scripts) into `drafts/<slug>.html` and it's published verbatim to `/<slug>/` on deploy — no templates, no pandoc. These pages are never added to the homepage, RSS, sitemap, or llms.txt, so they're reachable only via direct link (unlisted), which makes them useful for sharing mockups before a post is ready to go live properly.

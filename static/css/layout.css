@@ -216,6 +216,17 @@ span.fn sup a {
   padding-top: 1.5em;
 }
 
+/* When a byline follows, it sits in its own grid row (so the TOC can align
+   with it) and carries the header's bottom spacing instead. */
+.post-header--has-byline {
+  margin-bottom: 0;
+}
+
+.post-byline {
+  grid-column:   text;
+  margin-bottom: 2em;
+}
+
 .post-header h1 {
   font-size:   1.75rem;
   font-weight: 600;
@@ -268,6 +279,20 @@ span.fn sup a {
 
 .byline-value a:hover {
   border-bottom: 1px solid var(--link-border);
+}
+
+/* Full-width note under the byline columns (e.g. cross-post attribution) */
+.byline-note {
+  flex:        0 0 100%;
+  margin:      0;
+  font-size:   0.75rem;
+  font-style:  italic;
+  line-height: 1.4em;
+  color:       var(--meta-color);
+}
+
+.byline-note a {
+  color: var(--meta-color);
 }
 
 /* ---- Sequence nav (above title for sequence posts) ---- */
@@ -526,15 +551,9 @@ footer.site-footer {
 
 /* ---- Floating TOC sidebar ---- */
 
-/* Invisible kicker-column placeholder; one per header row above the article.
-   Occupies a grid cell so that nav.post-toc auto-places into the article row. */
-.toc-spacer {
-  grid-column: screen-start / kicker-end;
-}
-
 nav.post-toc {
   grid-column:   screen-start / kicker-end;
-  grid-row:      auto / span 100;  /* auto-placed after spacers; spans through article + comments */
+  grid-row:      auto / span 100;  /* auto-placed into the byline row; spans through article + comments */
   align-self:    start;
   position:      sticky;
   top:           5em;
@@ -545,6 +564,7 @@ nav.post-toc {
   color:         var(--meta-color);
   padding-left:  1.5em;
   padding-right: 1.5em;
+  padding-top:   0.6rem;  /* matches .byline's top padding (0.75em at 0.8rem) so "Contents" lines up with "Authors" */
 }
 
 nav.post-toc h3 {

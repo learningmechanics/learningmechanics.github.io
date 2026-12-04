@@ -237,7 +237,7 @@ def build_toc_nav(html_content, toc_depth=3):
 
 
 def inject_toc(html_content, metadata):
-    """Inject auto-generated TOC into the post-grid, before the post-header.
+    """Inject auto-generated TOC into the post-grid, before the byline (or the article).
 
     Respects:
       toc: false  — suppress entirely
@@ -257,19 +257,14 @@ def inject_toc(html_content, metadata):
     if not toc_html:
         return html_content
 
-    # Inject invisible spacer divs in the kicker column — one per "header row"
-    # above the article (post-header only, or sequence-nav-bar + post-header).
-    # Each spacer occupies a kicker-column cell via CSS grid auto-placement,
-    # bumping the TOC nav to the article row so its natural position aligns
-    # with the article top, giving position:sticky the right resting point.
-    spacer_count = 2 if 'class="sequence-nav-bar"' in html_content else 1
-    spacers = ''.join('<div class="toc-spacer"></div>\n' for _ in range(spacer_count))
-
-    return html_content.replace(
-        '<article class="post-body">',
-        spacers + toc_html + '\n\n  <article class="post-body">',
-        1
-    )
+    # Place the nav immediately before the byline (or the article, if there is
+    # no byline). CSS grid auto-placement then puts it in the kicker column of
+    # that same row, so its top aligns with the top of the author block and
+    # position:sticky has the right resting point.
+    for anchor in ('<div class="post-byline">', '<article class="post-body'):
+        if anchor in html_content:
+            return html_content.replace(anchor, toc_html + '\n\n  ' + anchor, 1)
+    return html_content
 
 
 # ---------------------------------------------------------------------------
@@ -578,8 +573,14 @@ def build_post(markdown_file, output_dir, metadata, sequence_nav=None):
     ])
     if metadata.get('no_comments'):
         cmd.extend(['--metadata', 'no_comments=true'])
+    if metadata.get('unlisted'):
+        cmd.extend(['--metadata', 'unlisted=true'])
     if metadata.get('no_byline'):
         cmd.extend(['--metadata', 'no_byline=true'])
+    if metadata.get('crosspost_url'):
+        name = metadata.get('crosspost_name') or metadata['crosspost_url']
+        note = f'Crossposted from <a href="{metadata["crosspost_url"]}">{name}</a>.'
+        cmd.extend(['--variable', f'byline_note={note}'])
     if metadata.get('wide_body'):
         cmd.extend(['--metadata', 'wide_body=true'])
     if metadata.get('no_title'):

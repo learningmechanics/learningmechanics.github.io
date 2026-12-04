@@ -3,8 +3,8 @@
  * Uses IntersectionObserver to track which heading is currently in view
  * and applies the .toc-active class to the matching TOC link.
  *
- * Sticky positioning and alignment with the article top are handled
- * entirely by CSS + grid spacer divs (see .toc-spacer in layout.css).
+ * Sticky positioning and alignment with the byline top are handled
+ * entirely by CSS grid placement (see nav.post-toc in layout.css).
  */
 (function () {
   const toc = document.querySelector('nav.post-toc');

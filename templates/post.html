@@ -6,7 +6,9 @@
 
   $ga_script$
 
-  <link rel="icon" href="$path_prefix$static/lm_favicon.png" type="image/png">
+  <link rel="icon" href="$path_prefix$favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="$path_prefix$static/favicon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="$path_prefix$static/apple-touch-icon.png">
   <title>$if(title)$$title$$else$Learning Mechanics$endif$</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
@@ -26,6 +28,7 @@
 
   $if(description)$<meta name="description" content="$description$">$endif$
   $if(author)$<meta name="author" content="$author$">$endif$
+  $if(unlisted)$<meta name="robots" content="noindex">$endif$
 </head>
 <body id="top">
 
@@ -39,10 +42,13 @@ $nav_html$
   </div>
   $endif$
 
-  <div class="post-header$if(sequence_title)$$else$ post-header--standalone$endif$">
+  <div class="post-header$if(sequence_title)$$else$ post-header--standalone$endif$$if(no_byline)$$else$ post-header--has-byline$endif$">
     $if(no_title)$$else$<h1>$if(display_title)$$display_title$$else$$title$$endif$</h1>$endif$
-    $if(no_byline)$
-    $else$
+  </div>
+
+  $if(no_byline)$
+  $else$
+  <div class="post-byline">
     <div class="byline">
       $byline_html$
       $if(date_display)$
@@ -51,9 +57,10 @@ $nav_html$
         <span class="byline-value"><time datetime="$date$">$date_display$</time></span>
       </div>
       $endif$
+      $if(byline_note)$<p class="byline-note">$byline_note$</p>$endif$
     </div>
-    $endif$
   </div>
+  $endif$
 
   <article class="post-body$if(wide_body)$ post-body--wide$endif$">
     $body$

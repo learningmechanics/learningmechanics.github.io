@@ -38,6 +38,8 @@ nav.post-toc       { display: none; }
 
 .sequence-nav-bar  { padding-top: 1em; }
 .post-header       { margin-bottom: 1em; }
+.post-header--has-byline { margin-bottom: 0; }
+.post-byline       { margin-bottom: 1em; }
 .post-header--standalone { padding-top: 2em; }
 .byline            { margin-bottom: 0; }
 .post-header h1    { font-size: 1.75rem; }
@@ -128,6 +130,10 @@ span.fn-tooltip    { width: calc(100vw - 2.5em); left: 0; transform: none; }
   .post-body h4    { font-size: 1.2rem; }
 
   .byline          { flex-direction: row; gap: 0.5em 3em; }
+  /* Keep each name on one line with its affiliation: columns grow to fit
+     their longest entry instead of wrapping (which desyncs the rows). */
+  .byline-section  { min-width: max-content; }
+  .byline-value    { white-space: nowrap; }
 
   .post-preview    { flex-wrap: nowrap; }
   .post-meta       { flex: 0 0 130px; padding-right: 1.5em; margin-bottom: 0; }
