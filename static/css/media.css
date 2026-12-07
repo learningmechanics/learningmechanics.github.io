@@ -57,6 +57,7 @@ h3                 { font-size: 1.05rem; }
 .post-meta         { flex: 0 0 100%; padding-right: 0; margin-bottom: 0.5em; }
 .post-body-col     { padding-right: 0; }
 .post-thumbnail    { flex: 0 0 100%; max-width: 100%; margin-top: 1em; }
+.post-thumbnail--reserved { display: none; }
 
 /* Footnote tooltip: constrain to viewport */
 span.fn-tooltip    { width: calc(100vw - 2.5em); left: 0; transform: none; }
@@ -139,6 +140,7 @@ span.fn-tooltip    { width: calc(100vw - 2.5em); left: 0; transform: none; }
   .post-meta       { flex: 0 0 130px; padding-right: 1.5em; margin-bottom: 0; }
   .post-body-col   { padding-right: 2em; }
   .post-thumbnail  { flex: 0 0 35%; max-width: 35%; margin-top: 4px; }
+  .post-thumbnail--reserved { display: block; }
 
   span.fn-tooltip  { width: 560px; left: 50%; transform: translateX(-50%); }
 

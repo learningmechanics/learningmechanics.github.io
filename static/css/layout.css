@@ -281,6 +281,11 @@ span.fn sup a {
   border-bottom: 1px solid var(--link-border);
 }
 
+/* Unlinked author names match the weight of linked ones */
+.byline-name {
+  font-weight: 500;
+}
+
 /* Full-width note under the byline columns (e.g. cross-post attribution) */
 .byline-note {
   flex:        0 0 100%;

@@ -1,10 +1,11 @@
 ---
 title: "What is a feature?"
-author: "Lauren Greenspan, Daniel Kunin, Jamie Simon, Tudor Dimofte, Joey Turnbull, Ari Brill, Linda Linsefors, Lewis Smith, Andrew Mack, Andy Arditi, Florentin Guth, Stefan Heimersheim, Eric J. Michaud, Dmitry Vaintrob, Adrià Garriga-Alonso, Paul Riechers, Adam Shai, Ekdeep Singh Lubana, Amil Dravid, Thomas Fel, Dhruva Karkada"
+author: "Lauren Greenspan, Daniel Kunin, Jamie Simon, Andy Arditi, Ari Brill, Tudor Dimofte, Amil Dravid, Thomas Fel, Adrià Garriga-Alonso, Florentin Guth, Stefan Heimersheim, Dhruva Karkada, Linda Linsefors, Ekdeep Singh Lubana, Andrew Mack, Eric J. Michaud, Paul Riechers, Adam Shai, Lewis Smith, Joey Turnbull, Dmitry Vaintrob"
 date: "2026-12-04"
-description: "The term \"feature\" means many things in AI research. We identify four properties of features: they reflect latent structure in the data, are easily decodable from hidden representations, correspond to nodes in a sparse computational graph, and emerge during training."
+description: "The term \"feature\" is essential but ill-defined. We identify four important properties of features deserving of the term."
 tag: "Article"
-unlisted: true
+short_author: "Lauren Greenspan, Dan Kunin, Jamie Simon et al."
+reserve_thumbnail: true
 crosspost_name: "LessWrong"
 crosspost_url: "https://www.lesswrong.com/posts/yDQzMbbLdFaCTjCeJ/what-is-a-feature"
 ---
