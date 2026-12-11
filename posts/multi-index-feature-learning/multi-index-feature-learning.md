@@ -1,10 +1,11 @@
 ---
 title: "A tutorial on multi-index models: how neural networks learn features"
 author: "Eshaan Nichani"
-date: "2026-12-04"
+date: "2026-12-11"
 description: "Multi-index models are a simple yet fundamental model of feature learning in shallow neural networks."
 tag: "Article"
-unlisted: true
+unlisted: false
+thumbnail: "multi-index-feature-learning/section3_multi_index_model.png"
 ---
 
 <style>
