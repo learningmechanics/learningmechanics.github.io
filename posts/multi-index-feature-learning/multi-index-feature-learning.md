@@ -1,8 +1,8 @@
 ---
-title: "How do neural networks learn features?"
+title: "A tutorial on multi-index models: how neural networks learn features"
 author: "Eshaan Nichani"
 date: "2026-12-04"
-description: "A tutorial on a simple yet fundamental model of feature learning: learning multi-index models with shallow neural networks."
+description: "Multi-index models are a simple yet fundamental model of feature learning in shallow neural networks."
 tag: "Article"
 unlisted: true
 ---
