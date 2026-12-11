@@ -5,5 +5,6 @@ author: "Jamie Simon"
 date: "2026-04-23"
 slug: progressive-sharpening
 coming_soon: true
+hidden: true
 priority: 0
 ---
