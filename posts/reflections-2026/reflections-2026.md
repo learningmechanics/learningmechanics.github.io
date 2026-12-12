@@ -24,9 +24,12 @@ thumbnail: "reflections-2026/retreat-2026.jpg"
   .post-figure .figure-row,
   .post-figure .figure-row > p { display: flex; gap: 0.5em; margin: 0; }
   .post-figure .figure-row img { flex: 1 1 0; min-width: 0; margin: 0; }
+  .post-body h4 { margin-bottom: 0.75em; }
   .post-body .references-list { padding-left: 1.6rem; font-size: 0.92rem; }
   .post-body .references-list li { margin-bottom: 0.5rem; line-height: 1.5; }
 </style>
+
+## Introduction
 
 A year ago, a number of us met up for a weeklong retreat to discuss the state and future of deep learning theory. The result was [a perspective paper](https://arxiv.org/abs/2604.21691) which argued that a comprehensive scientific theory of deep learning is on the way. In that paper, we suggested the name "learning mechanics" for the nascent fundamental science of neural nets, sitting below and supporting mechanistic interpretability the way physics sits below and supports biology.
 
@@ -50,7 +53,7 @@ One year on from the original retreat, we met for a second one, and we thought i
 
 Our [learning mechanics perspective paper]({{WHITEPAPER_URL}}) laid out ten key open directions for future work. Some of these have seen important progress in the last year, and here we'll summarize that progress as we see it.
 
-### Open Direction 1: What are simple, solvable models of genuinely deep, nonlinear learning?
+#### Open Direction 1: What are simple, solvable models of genuinely deep, nonlinear learning?
 
 We have continued to see creative new models of genuinely nonlinear learning developed by the community. These analyses have shed light on feature learning and the role of depth. Each of these models captures a slice of fully nonlinear learning dynamics. No consensus has yet emerged as to the best such model to study. Nonetheless, these efforts are exciting progress toward understanding how neural networks learn structure from data.
 
@@ -60,7 +63,7 @@ Three directions stand out:
 - **Polynomial and tensor-network models.** These models use polynomial and multilinear interactions to preserve nonlinear expressivity while retaining some analytical tractability. [Deep polynomial regression (DPR)](https://arxiv.org/abs/2610.25652) models a shallow MLP using a fixed polynomial feature expansion between two trainable linear maps. This preserves the ability to learn representations while yielding simplified ODE equations that approximate MLP learning trajectories. In a similar vein, [tree tensor networks](https://arxiv.org/abs/2609.13057) generalize deep linear networks to *multilinear* networks that can be expressed through tensor diagrams. These networks efficiently represent Boolean formulas, including targets that gradient descent provably cannot learn in polynomial time. They nevertheless retain enough structure to permit rigorous analysis of their loss landscapes, suggesting that their learning dynamics may also admit a tractable description.
 - **Iterative spectral procedures as surrogates for deep learning.** A complementary approach aims to capture feature learning in more realistic architectures and settings through simplified rules, or ansätze, for how representations evolve during training. [Neural LoFi](https://arxiv.org/abs/2605.13612) describes hierarchical feature learning through an iterative spectral procedure: each layer selects directions with accessible low-degree correlations to the target, then builds new features from them. Its [recent extension](https://arxiv.org/abs/2610.32849) incorporates feedback from later layers to earlier representations. LoFi is a close cousin of [recursive feature machines](https://arxiv.org/abs/2212.13881), an earlier stylized, closed-form description of hierarchical feature extraction in deep neural nets. These models offer tractable ways to study how depth builds useful features and how interactions between layers shape their development.
 
-### Open Direction 2: What would a theory capable of capturing structure in natural data look like?
+#### Open Direction 2: What would a theory capable of capturing structure in natural data look like?
 
 Meta's reference implementation of Llama 3's core architecture fits in roughly 300 lines of Python, about 10 kilobytes of code, yet its 70-billion-parameter model was pretrained on over 15 trillion tokens, equivalent to roughly 60 terabytes. It is reasonable to guess from this that the structure in the data is more important for the creation of today's intelligent models than either the architecture or the optimizer. To adapt [James Carville's famous slogan](https://en.wikipedia.org/wiki/It%27s_the_economy,_stupid), "it's the data, stupid!"
 
@@ -70,7 +73,7 @@ There are a few overarching strategies for handling this situation. One of these
 
 A different approach is to try to construct theories of the behavior of neural networks in training or learning as parameterized functions of certain data statistics, which can then be readily measured even on natural data. By taking these statistics as inputs, these approaches avoid needing to construct the data distribution in detail in order to understand it. In this approach, too, we saw much work this year. We saw theories of diffusion models phrased in terms of [covariance statistics](https://arxiv.org/pdf/2602.02908), [local patch statistics](https://arxiv.org/pdf/2607.08041), and [NTK features](https://arxiv.org/pdf/2609.35377); we saw [predictions of neural scaling law exponents in terms of other measurable exponents](https://arxiv.org/pdf/2602.07488); and we saw work predicting kernel regression learning curves in terms of the data's covariance in input space [[1](https://arxiv.org/abs/2510.14878), [2](https://arxiv.org/abs/2510.04780)].
 
-### Open Direction 3: Does deep learning implicitly minimize some notion of functional complexity?
+#### Open Direction 3: Does deep learning implicitly minimize some notion of functional complexity?
 
 One promising approach to explaining the puzzles of generalization is to prove that deep networks have a bias towards learning "simple," low-complexity functions that can be specified with a relatively small number of parameters and are therefore estimable from a small dataset. The crux of this research program is to make precise the sense in which DNNs have low complexity: what do we mean by "simple"? This program has been successful in simple neural network models (e.g., linear networks and shallow MLPs), but no existing complexity measure is good enough to describe realistic networks.
 
@@ -80,7 +83,7 @@ Previous works[>See, e.g., [Poggio et al. (2017)](https://arxiv.org/abs/1611.007
 
 The new ["Harder than Monte Carlo" (HTMC) norm](https://arxiv.org/abs/2511.20888) is a possible answer. This norm—which is convex and differentiable—captures the circuit complexity of real valued functions that are "hard enough to approximate," and an almost tight match is shown to the minimum $L^1$ weight norm of a DNN that realizes the function. Much remains to be done, including connecting gradient-based training to minimization of the HTMC norm.
 
-### Open Direction 4: How do we formally define the features learned by neural networks?
+#### Open Direction 4: How do we formally define the features learned by neural networks?
 
 The terms "feature" and "feature learning" are used in deep learning research communities in different ways.[>See also our recent post, [What is a feature?](/what-is-a-feature/)<] In the early days of deep learning, the folklore was that deep neural networks could beat existing computer vision approaches because they could *learn* features, in contrast to methods that performed regression on a fixed set of hand-coded features, like SIFT descriptors or histograms of oriented gradients (HOG). In the deep learning theory community, "feature learning" has a similar meaning, and denotes settings where learning cannot be modeled as linear regression on a fixed set of features. Kernel regression, for instance, does not learn features.
 
@@ -92,7 +95,7 @@ The mechanistic interpretability community also has a related concept of a "feat
 
 This year, there has been continued discussion in the interpretability literature about what the most natural notion of a "feature" is in neural network activations, and what methods we may use to identify these features. For instance, one line of work has continued to find [*feature manifolds*](https://simplex.pub/character-counts/) in neural network activations, where activations organize with interesting *geometry* in low-dimensional subspaces. The existence of these manifolds [poses some problems](https://arxiv.org/abs/2604.28119) for whether sparse autoencoders decompose activations into sensible units. Other work has sought to decompose the [*parameter space*](https://www.goodfire.com/research/interpreting-lm-parameters) of networks instead of their activations, which may sidestep some of the challenges that techniques that decompose activations, like sparse autoencoders, face.
 
-### Open Direction 5: Can we predict scaling law exponents a priori?
+#### Open Direction 5: Can we predict scaling law exponents a priori?
 
 Across many orders of magnitude, a model's loss falls as a power law in its size, training data, and compute. These "scaling laws" are perhaps the single most important insight driving progress in modern AI.
 
@@ -104,7 +107,7 @@ The ubiquity of these scaling laws suggests that they reflect something fundamen
 - **Scaling laws for test-time compute.** Models have continued to improve despite our having already exhausted the entire internet, thanks largely to test-time compute. This is a new scaling axis for which theories are being developed. For example, if [many solutions are sampled and evaluated at test time](https://arxiv.org/abs/2502.17578), a power-law emerges due to a competition between an exponential number of attempts and a polynomial pass rate for each attempt.
 - **Scaling agentic systems.** As agents have become more prevalent, others have begun looking for scaling laws in multi-agent systems. It remains an open question whether scaling laws exist in this setting, as [empirical work on the subject found the answer was highly task-dependent](https://arxiv.org/abs/2512.08296).
 
-### Open Direction 10: In what sense do large models learn similar representations?
+#### Open Direction 10: In what sense do large models learn similar representations?
 
 This year has seen continued work studying the extent to which different networks universally learn similar representations. In interpretability, a known ["character count" feature manifold](https://transformer-circuits.pub/2025/linebreaks/index.html) was [replicated in a variety of open-weight models](https://huggingface.co/spaces/t-tech/manifolds), giving evidence that different networks learn similar low-level representations of specific computational variables. Other work observed similar ["representational universality" of periodic representations of numbers](https://arxiv.org/abs/2604.20817) across different language models with different architectures.
 
