@@ -7,7 +7,7 @@
   ],
   "team": [
     "Alex Atanasov",
-    "Enric Boix-Adser\u00e0",
+    "Enric Boix-Adserà",
     "Blake Bordelon",
     "Jeremy Cohen",
     "Nikhil Ghosh",
@@ -55,7 +55,7 @@
       "photo": "static/people/nikhil-ghosh.png"
     },
     {
-      "name": "Enric Boix-Adser\u00e0",
+      "name": "Enric Boix-Adserà",
       "url": "https://eboix.github.io/",
       "affiliation": "University of Pennsylvania",
       "photo": "static/people/enric-boix-adsera.png"
@@ -134,6 +134,94 @@
     {
       "name": "Jacob Zavatone-Veth",
       "url": "https://jzv.io/"
+    },
+    {
+      "name": "Lauren Greenspan",
+      "affiliation": "PrincInt"
+    },
+    {
+      "name": "Tudor Dimofte",
+      "url": "https://www.dimoftelab.com/",
+      "affiliation": "University of Edinburgh"
+    },
+    {
+      "name": "Ari Brill",
+      "affiliation": "PrincInt"
+    },
+    {
+      "name": "Linda Linsefors",
+      "affiliation": "Independent"
+    },
+    {
+      "name": "Lewis Smith",
+      "affiliation": "Google DeepMind"
+    },
+    {
+      "name": "Andrew Mack",
+      "url": "https://sites.google.com/site/aemack315/",
+      "affiliation": "PrincInt"
+    },
+    {
+      "name": "Andy Arditi",
+      "url": "https://andyrdt.com/",
+      "affiliation": "Thinking Machines"
+    },
+    {
+      "name": "Stefan Heimersheim",
+      "url": "https://heimersheim.eu/",
+      "affiliation": "Google DeepMind"
+    },
+    {
+      "name": "Dmitry Vaintrob",
+      "url": "https://dmitryvaintrob.com/",
+      "affiliation": "PrincInt"
+    },
+    {
+      "name": "Adrià Garriga-Alonso",
+      "url": "https://agarri.ga/",
+      "affiliation": "Independent"
+    },
+    {
+      "name": "Paul Riechers",
+      "affiliation": "Simplex AI Safety"
+    },
+    {
+      "name": "Adam Shai",
+      "affiliation": "Simplex AI Safety"
+    },
+    {
+      "name": "Ekdeep Singh Lubana",
+      "url": "https://ekdeepslubana.github.io/",
+      "affiliation": "Goodfire"
+    },
+    {
+      "name": "Amil Dravid",
+      "url": "https://avdravid.github.io/",
+      "affiliation": "UC Berkeley"
+    },
+    {
+      "name": "Thomas Fel",
+      "url": "https://thomasfel.me/",
+      "affiliation": "Goodfire"
+    },
+    {
+      "name": "Eshaan Nichani",
+      "url": "https://eshaannichani.com/",
+      "affiliation": "Microsoft Research NYC"
+    },
+    {
+      "name": "Clémentine Dominé",
+      "url": "https://clementinedomine.github.io/",
+      "affiliation": "Harvard"
+    },
+    {
+      "name": "Raymond Fan",
+      "url": "https://rfangit.github.io/",
+      "affiliation": "UC Berkeley"
+    },
+    {
+      "name": "Eric Regis",
+      "affiliation": "Yale"
     }
   ]
 }

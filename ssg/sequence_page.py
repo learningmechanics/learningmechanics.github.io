@@ -47,7 +47,9 @@ def generate_sequence_page(seq_key, seq_meta, seq_posts, output_dir):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" href="../static/lm_favicon.png" type="image/png">
+  <link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="../static/favicon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../static/apple-touch-icon.png">
   <title>{title} — Learning Mechanics</title>
 {font_awesome_include()}
   <link rel="stylesheet" href="../static/style.css">

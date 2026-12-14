@@ -114,7 +114,7 @@ def generate_index(posts, output_dir):
         # Author line: only for single posts, not multi-post sequences, not coming-soon
         authors_html = ''
         if not coming_soon and len(visible_posts) <= 1 and not sequence.get('expand_on_homepage'):
-            author_str = sequence.get('author', '')
+            author_str = first_post.get('short_author') or sequence.get('author', '')
             if author_str:
                 authors_html = f'<p class="post-authors">{author_str}</p>'
         if len(visible_posts) > 1 or sequence.get('expand_on_homepage'):
@@ -169,6 +169,9 @@ def generate_index(posts, output_dir):
                     f'<img src="{thumbnail}" alt="{sequence["title"]}">'
                     f'</div>'
                 )
+            elif first_post.get('reserve_thumbnail'):
+                # No image, but keep the text column the same width as cards that have one
+                thumb_html = '<div class="post-thumbnail post-thumbnail--reserved"></div>'
             else:
                 thumb_html = '<div class="post-thumbnail post-thumbnail--placeholder"></div>'
 

@@ -66,10 +66,8 @@ def make_author_html(author_str, contributors):
     names = [n.strip() for n in author_str.split(',')]
     linked = []
     for name in names:
-        if name in contributors:
-            linked.append(f'<a href="{contributors[name]["url"]}">{name}</a>')
-        else:
-            linked.append(name)
+        url = contributors.get(name, {}).get('url', '')
+        linked.append(f'<a href="{url}">{name}</a>' if url else name)
     return ', '.join(linked)
 
 
@@ -82,12 +80,9 @@ def make_byline_sections(author_str, contributors):
     names = [n.strip() for n in author_str.split(',')]
     sections = []
     for name in names:
-        if name in contributors:
-            c = contributors[name]
-            name_html = f'<a href="{c["url"]}">{name}</a>'
-            affiliation = c.get('affiliation', '')
-        else:
-            name_html = name
-            affiliation = ''
+        c = contributors.get(name, {})
+        url = c.get('url', '')
+        name_html = f'<a href="{url}">{name}</a>' if url else f'<span class="byline-name">{name}</span>'
+        affiliation = c.get('affiliation', '')
         sections.append((name_html, affiliation))
     return sections
