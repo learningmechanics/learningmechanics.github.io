@@ -46,7 +46,7 @@ One year on from the original retreat, we met for a second one, and we thought i
 <img src="retreat-2025.jpg" alt="Participants of the 2025 learning mechanics retreat standing in front of autumn trees.">
 <img src="retreat-2026.jpg" alt="Participants of the 2026 learning mechanics retreat holding up a large sheet of paper.">
 </div>
-<figcaption>Learning mechanics retreats in 2025 (left) and 2026 (right).</figcaption>
+<figcaption>Learning mechanics retreats in 2025 (left, Massachusetts) and 2026 (right, California).</figcaption>
 </figure>
 
 ## Progress on open directions
@@ -117,7 +117,7 @@ On the theoretical side, neural networks were shown to learn universal represent
 
 ## What's next?
 
-### The big crux: hierarchical structure in data and how it is learned
+#### The big crux: hierarchical structure in data and how it is learned
 
 Over the last year, many of us independently converged on a deep sense that the bottleneck for progress in the fundamental science of deep learning is *our inability to describe either the structure in data or how deep learning extracts it.* In particular, we find it inevitable that real data have some kind of hierarchical or compositional structure, and that deep learning adaptively explores this hierarchical structure in search of learnable signal. In this view, the advantages of deep learning over other methods—including its generalization in spite of the curse of dimensionality—flow from this central process.
 
@@ -134,7 +134,7 @@ In particular, we want to see the following:
 
 Many of us intend to work on these things ourselves in the coming year.
 
-### New frontiers for learning mechanics
+#### New frontiers for learning mechanics
 
 The above is our vision for fundamental progress on the age-old questions. In addition, there are new questions: the landscape of deep learning has changed, and certain topics have grown in importance and now seem ripe for a good learning-mechanics-style stab at them. These topics include:
 
@@ -150,7 +150,7 @@ We also strongly advocate for greater allyship with mechanistic interpretability
 
 Furthermore, the academic deep learning theorist ought to take note that AI safety is growing and onboarding new members at an astonishing rate. For most deep learning theory papers, most of the potential audience will soon be AI safety folks.{fn: Since AI safety researchers tend to convert other researchers to AI safety, the community is apt to grow very fast indeed! For this phenomenon, we humbly suggest the acronym <em>RSI,</em> for "recursive safety indoctrination."} The savvy deep learning theorist—whether learning-mechanics-aligned or not—should write papers with this audience in mind. Explanatory blogposts on LessWrong, while they can be a chore to write, are probably quite worth the effort. It's also worth putting in effort to ensure that tried-and-true ideas from our field enter into the curriculum taught to new AI safety scholars, and several of us have put time this year into pedagogy for that community.
 
-### The pace of AI
+#### The pace of AI
 
 AI is developing very fast, and is starting to do great damage to time-tested institutions. We are unanimous in thinking that it should move slower, that big labs should seek more public buy-in, and that money and hubris play far too big a role in all that's happening. We feel sadness for our academic cousins in pure mathematics who've had great swathes of their fruiting fields suddenly reaped by the big labs, and we worry for our own. (Certainly AI has gotten much better at the science of deep learning, and both conversational and code-writing AI use are now invaluable tools.)
 
