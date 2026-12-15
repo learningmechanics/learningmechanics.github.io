@@ -46,7 +46,7 @@ One year on from the original retreat, we met for a second one, and we thought i
 <img src="retreat-2025.jpg" alt="Participants of the 2025 learning mechanics retreat standing in front of autumn trees.">
 <img src="retreat-2026.jpg" alt="Participants of the 2026 learning mechanics retreat holding up a large sheet of paper.">
 </div>
-<figcaption>Learning mechanics retreats in 2025 (left) and 2026 (right).</figcaption>
+<figcaption>Learning mechanics retreats in 2025 (left, Massachusetts) and 2026 (right, California).</figcaption>
 </figure>
 
 ## Progress on open directions
@@ -81,11 +81,11 @@ A common intuition is that DNNs are implementing a computational Occam's razor, 
 
 Previous works[>See, e.g., [Poggio et al. (2017)](https://arxiv.org/abs/1611.00740) and [Schmidt-Hieber (2020)](https://arxiv.org/abs/1708.06633).<] have connected the number of non-zero parameters in a DNN and different notions of computational complexity. The limitation is that the number of non-zero parameters is very hard to optimize, because it is a discrete quantity. The technical roadblock is the need to connect some *continuous and optimizable* complexity measure to a notion of *algorithmic* complexity.
 
-The new ["Harder than Monte Carlo" (HTMC) norm](https://arxiv.org/abs/2511.20888) is a possible answer. This norm—which is convex and differentiable—captures the circuit complexity of real valued functions that are "hard enough to approximate," and an almost tight match is shown to the minimum $L^1$ weight norm of a DNN that realizes the function. Much remains to be done, including connecting gradient-based training to minimization of the HTMC norm.
+The new ["harder than Monte Carlo" (HTMC) norm](https://arxiv.org/abs/2511.20888) is a possible answer. This norm—which is convex and differentiable—captures the circuit complexity of real valued functions that are "hard enough to approximate," and an almost tight match is shown to the minimum $L^1$ weight norm of a DNN that realizes the function. Much remains to be done, including connecting gradient-based training to minimization of the HTMC norm.
 
 #### Open Direction 4: How do we formally define the features learned by neural networks?
 
-The terms "feature" and "feature learning" are used in deep learning research communities in different ways.[>See also our recent post, [What is a feature?](/what-is-a-feature/)<] In the early days of deep learning, the folklore was that deep neural networks could beat existing computer vision approaches because they could *learn* features, in contrast to methods that performed regression on a fixed set of hand-coded features, like SIFT descriptors or histograms of oriented gradients (HOG). In the deep learning theory community, "feature learning" has a similar meaning, and denotes settings where learning cannot be modeled as linear regression on a fixed set of features. Kernel regression, for instance, does not learn features.
+The terms "feature" and "feature learning" are used in deep learning research communities in different ways.[>See also: [What is a feature?](/what-is-a-feature/)<] In the early days of deep learning, the folklore was that deep neural networks could beat existing computer vision approaches because they could *learn* features, in contrast to methods that performed regression on a fixed set of hand-coded features, like SIFT descriptors or histograms of oriented gradients (HOG). In the deep learning theory community, "feature learning" has a similar meaning, and denotes settings where learning cannot be modeled as linear regression on a fixed set of features. Kernel regression, for instance, does not learn features.
 
 There is now a widespread effort to characterize the learning dynamics and resulting solutions obtained by feature-learning networks. In cases where the task itself has symmetries and/or spectral structure, we are beginning to understand how model weights evolve towards certain structures like [induction heads](https://arxiv.org/abs/2607.11875) or [irrep-specialized neurons](https://arxiv.org/abs/2602.03655). In these cases, "features" could refer to these specific weight configurations. In cases where the model is in the very wide muP regime or the minimizer can be directly characterized, new analyses show how outliers in the spectra of weight matrices [emerge from the initially-random bulk](https://arxiv.org/abs/2605.07870), and that [the bulk reflects fitted noise](https://arxiv.org/abs/2509.24882). In this view, the signature of the emergence of features is the evolution of the top of the weight spectrum.
 
@@ -117,7 +117,7 @@ On the theoretical side, neural networks were shown to learn universal represent
 
 ## What's next?
 
-### The big crux: hierarchical structure in data and how it is learned
+#### The big crux: hierarchical structure in data and how it is learned
 
 Over the last year, many of us independently converged on a deep sense that the bottleneck for progress in the fundamental science of deep learning is *our inability to describe either the structure in data or how deep learning extracts it.* In particular, we find it inevitable that real data have some kind of hierarchical or compositional structure, and that deep learning adaptively explores this hierarchical structure in search of learnable signal. In this view, the advantages of deep learning over other methods—including its generalization in spite of the curse of dimensionality—flow from this central process.
 
@@ -134,7 +134,7 @@ In particular, we want to see the following:
 
 Many of us intend to work on these things ourselves in the coming year.
 
-### New frontiers for learning mechanics
+#### New frontiers for learning mechanics
 
 The above is our vision for fundamental progress on the age-old questions. In addition, there are new questions: the landscape of deep learning has changed, and certain topics have grown in importance and now seem ripe for a good learning-mechanics-style stab at them. These topics include:
 
@@ -150,7 +150,7 @@ We also strongly advocate for greater allyship with mechanistic interpretability
 
 Furthermore, the academic deep learning theorist ought to take note that AI safety is growing and onboarding new members at an astonishing rate. For most deep learning theory papers, most of the potential audience will soon be AI safety folks.{fn: Since AI safety researchers tend to convert other researchers to AI safety, the community is apt to grow very fast indeed! For this phenomenon, we humbly suggest the acronym <em>RSI,</em> for "recursive safety indoctrination."} The savvy deep learning theorist—whether learning-mechanics-aligned or not—should write papers with this audience in mind. Explanatory blogposts on LessWrong, while they can be a chore to write, are probably quite worth the effort. It's also worth putting in effort to ensure that tried-and-true ideas from our field enter into the curriculum taught to new AI safety scholars, and several of us have put time this year into pedagogy for that community.
 
-### The pace of AI
+#### The pace of AI
 
 AI is developing very fast, and is starting to do great damage to time-tested institutions. We are unanimous in thinking that it should move slower, that big labs should seek more public buy-in, and that money and hubris play far too big a role in all that's happening. We feel sadness for our academic cousins in pure mathematics who've had great swathes of their fruiting fields suddenly reaped by the big labs, and we worry for our own. (Certainly AI has gotten much better at the science of deep learning, and both conversational and code-writing AI use are now invaluable tools.)
 
