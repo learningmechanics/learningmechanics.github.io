@@ -315,15 +315,15 @@ nav.post-toc .toc-h3{padding-left:.75em;font-size:.78rem}
 
 /* Section 1: the same open, compact figure language, with live playback. */
 #fig-relu{gap:10px;margin:1.3em 0 1.8em;width:100%;max-width:100%}
-#fig-relu .relu-plots{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:stretch}
-#fig-relu .relu-details{display:grid;grid-template-rows:auto auto;gap:14px;min-width:0}
+#fig-relu .relu-plots{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:stretch}
+#fig-relu .relu-details{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;min-width:0;align-items:stretch}
 #fig-relu figure{margin:0;border:0;border-radius:0;padding:0;gap:4px;background:transparent;min-width:0}
 #fig-relu figcaption{font-size:13px;line-height:1.4;min-height:20px;padding-left:6px;gap:4px 8px}
 #fig-relu figcaption b{font-weight:500}
 #fig-relu figcaption span{font-size:11px}
 #fig-relu .surface-view{height:auto;min-height:360px;flex:1;aspect-ratio:auto}
 #fig-relu .surface-view canvas{height:100%!important}
-#fig-relu .relu-loss canvas{height:auto;aspect-ratio:1.25}
+#fig-relu .relu-loss canvas{height:auto;aspect-ratio:3.2}
 #fig-relu .relu-neurons canvas{height:auto;aspect-ratio:1.05}
 #fig-relu .legend{font-size:11px;gap:3px 10px;line-height:1.4}
 #fig-relu .loss-legend{padding-left:46px}
@@ -351,6 +351,7 @@ nav.post-toc .toc-h3{padding-left:.75em;font-size:.78rem}
   #fig-relu .relu-plots{grid-template-columns:1fr;gap:12px}
   #fig-relu .surface-view{height:clamp(290px,80cqw,440px);min-height:0;flex:auto}
   #fig-relu .relu-details{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:12px}
+  #fig-relu .relu-loss canvas{aspect-ratio:2}
 }
 @container relu-figure (max-width:440px){
   #fig-relu .relu-details{grid-template-columns:1fr}
@@ -362,6 +363,7 @@ nav.post-toc .toc-h3{padding-left:.75em;font-size:.78rem}
   #fig-relu .relu-plots{grid-template-columns:1fr;gap:12px}
   #fig-relu .surface-view{height:360px;min-height:0;flex:auto}
   #fig-relu .relu-details{grid-template-columns:1fr;grid-template-rows:auto;gap:12px}
+  #fig-relu .relu-loss canvas{aspect-ratio:2}
 }
 }
 @media print{.sim .playback{display:none}#fig-relu{break-inside:avoid}}
@@ -530,16 +532,16 @@ window.MathJax = { tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]
     <span class="status" data-id="status" role="status"></span>
   </div>
   <div class="relu-plots">
-    <figure class="surface-panel">
-      <figcaption><b>Learned function</b><span>f̂(x₁, x₂) · drag to rotate</span></figcaption>
-      <div class="surface-view"><canvas data-id="surfaceCv" tabindex="0" role="img" aria-label="Rotatable three-dimensional ReLU function over input space. Blue means an even number of active neurons; coral means odd. The view rotates slowly. Drag or use arrow keys to rotate; Space pauses or resumes the rotation; Home restores the view."></canvas><canvas data-id="surfaceLabels" aria-hidden="true"></canvas></div>
-      <div class="legend"><span><i class="sw" style="background:#377bd1"></i>even active</span><span><i class="sw" style="background:#e96553"></i>odd active</span><span>● targets</span></div>
+    <figure class="relu-loss">
+      <figcaption><b>Train loss</b><span data-id="sLoss">–</span></figcaption>
+      <canvas data-id="lossCv" aria-label="Training loss over gradient steps, log-log axes. Blue is the current run; gray curves are earlier runs."></canvas>
+      <div class="legend loss-legend"><span class="loss-current"><i class="line-key"></i>current</span><span class="loss-past"><i class="line-key"></i>previous</span></div>
     </figure>
     <div class="relu-details">
-      <figure class="relu-loss">
-        <figcaption><b>Train loss</b><span data-id="sLoss">–</span></figcaption>
-        <canvas data-id="lossCv" aria-label="Training loss over gradient steps, log-log axes. Blue is the current run; gray curves are earlier runs."></canvas>
-        <div class="legend loss-legend"><span class="loss-current"><i class="line-key"></i>current</span><span class="loss-past"><i class="line-key"></i>previous</span></div>
+      <figure class="surface-panel">
+        <figcaption><b>Learned function</b><span>f̂(x₁, x₂) · drag to rotate</span></figcaption>
+        <div class="surface-view"><canvas data-id="surfaceCv" tabindex="0" role="img" aria-label="Rotatable three-dimensional ReLU function over input space. Blue means an even number of active neurons; coral means odd. The view rotates slowly. Drag or use arrow keys to rotate; Space pauses or resumes the rotation; Home restores the view."></canvas><canvas data-id="surfaceLabels" aria-hidden="true"></canvas></div>
+        <div class="legend"><span><i class="sw" style="background:#377bd1"></i>even active</span><span><i class="sw" style="background:#e96553"></i>odd active</span><span>● targets</span></div>
       </figure>
       <figure class="relu-neurons">
         <figcaption><b>Input weights wᵢ</b></figcaption>
