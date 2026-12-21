@@ -5,6 +5,7 @@ date: "2026-12-12"
 description: "One year after the retreat that produced our perspective paper, we take stock of progress on the open directions and say what we think should come next."
 tag: "Article"
 unlisted: false
+reserve_thumbnail: true
 ---
 
 <style>
