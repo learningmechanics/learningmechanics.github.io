@@ -2,7 +2,7 @@
 title: "Reflections on one year of learning mechanics"
 author: "Arthur Jacot, Clémentine Dominé, Daniel Kunin, Dhruva Karkada, Eric J. Michaud, Eric Regis, Florentin Guth, Jamie Simon, Joey Turnbull, Mason Kamb, Raymond Fan"
 date: "2026-12-12"
-description: "One year after the retreat that produced our perspective paper, we take stock of progress on the open directions and say what we think should come next."
+description: "Our account of the field's progress in the last year."
 tag: "Article"
 unlisted: false
 reserve_thumbnail: true
