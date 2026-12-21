@@ -4,7 +4,7 @@ author: "Arthur Jacot, Clémentine Dominé, Daniel Kunin, Dhruva Karkada, Eric J
 date: "2026-12-12"
 description: "One year after the retreat that produced our perspective paper, we take stock of progress on the open directions and say what we think should come next."
 tag: "Article"
-unlisted: true
+unlisted: false
 thumbnail: "reflections-2026/retreat-2026.jpg"
 ---
 
