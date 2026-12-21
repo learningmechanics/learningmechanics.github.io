@@ -40,14 +40,6 @@ When we posted the paper in April, the response was huge and mostly positive ([t
 
 One year on from the original retreat, we met for a second one, and we thought it'd be an apt time to publicly take stock of the state of the field. This post is the product of many recent group discussions we've had and broadly summarizes how we see what's happened, what's changed, and what we should do next. It's largely aimed at newcomers and outsiders, though experts might still find it interesting (and will probably know the papers we point to). We'll be casual in style and make no attempt to be comprehensive, instead emphasizing broad themes and trends as we see them. Feel free to jump around from section to section.
 
-<figure class="post-figure">
-<div class="figure-row">
-<img src="retreat-2025.jpg" alt="Participants of the 2025 learning mechanics retreat standing in front of autumn trees.">
-<img src="retreat-2026.jpg" alt="Participants of the 2026 learning mechanics retreat holding up a large sheet of paper.">
-</div>
-<figcaption>Learning mechanics retreats in 2025 (left, Massachusetts) and 2026 (right, California).</figcaption>
-</figure>
-
 ## Progress on open directions
 
 Our [learning mechanics perspective paper]({{WHITEPAPER_URL}}) laid out ten key open directions for future work. Some of these have seen important progress in the last year, and here we'll summarize that progress as we see it.
@@ -158,6 +150,14 @@ At a time like this, it is important to speak your values courageously and act a
 Whatever our misgivings, these things are happening, and we must deal with them. One consequence we feel already is the profusion of AI-generated papers and the strain of the large conference system—and even of the much-beloved arXiv—under their weight. We expect the conference system and the arXiv to steadily degrade in their utility for finding and disseminating research. We don't know what to do about that other than to build new systems. As pointed out by others, we believe that going forward, smaller and more focused workshops should be preferred for communicating results and exchanging ideas within this community.
 
 Bespoke online resources might bear some of the load. We're committed to making [learningmechanics.pub](/) a place for disseminating both new results and pedagogical content in the year to come. Perhaps, by the end of 2027, we ought to also see a dedicated forum for fundamental deep learning science the way that LessWrong serves the interpretability and safety communities.
+
+<figure class="post-figure">
+<div class="figure-row">
+<img src="retreat-2025.jpg" alt="Participants of the 2025 learning mechanics retreat standing in front of autumn trees.">
+<img src="retreat-2026.jpg" alt="Participants of the 2026 learning mechanics retreat holding up a large sheet of paper.">
+</div>
+<figcaption>Learning mechanics retreats in 2025 (left, Massachusetts) and 2026 (right, California).</figcaption>
+</figure>
 
 ## Bibliography
 
